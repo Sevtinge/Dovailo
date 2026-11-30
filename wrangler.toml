@@ -6,13 +6,21 @@ keep_vars = true
 [observability]
 enabled = true
 
-# 自动创建并绑定 D1 与 KV（通过 Deploy to Cloudflare 一键部署或 Workers Builds 时会自动生成并回填 ID）
 [[d1_databases]]
 binding = "db"
-database_name = "dovailo"
+database_id = "acf1da2d-dec3-4d8c-abb9-2568e24825c0"
 
 [[kv_namespaces]]
 binding = "kv"
+id = "2f2e8d3b13554208976bda397d171bee"
+
+[[unsafe.bindings]]
+name = "ws"
+type = "durable_object_namespace"
+class_name = "MailHub"
+namespace_id = "336a2b90f8084392b32a6f1c884d6fa8"
+# ...
+
 
 # 如账号已开通 R2 对象存储，可取消下方注释手动绑定（未开启时自动回退 KV 存储）
 #[[r2_buckets]]
