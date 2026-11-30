@@ -2,7 +2,12 @@
   <div class="box">
     <div class="header-actions">
       <Icon class="icon" icon="material-symbols-light:arrow-back-ios-new" width="20" height="20" @click="handleBack"/>
-      <Icon v-perm="'email:delete'" class="icon" icon="uiw:delete" width="16" height="16" @click="handleDelete"/>
+      <el-tooltip v-if="emailStore.contentData.showRestore" effect="dark" :content="$t('restore')">
+        <Icon class="icon" icon="fluent:arrow-undo-20-regular" width="20" height="20" @click="handleRestore"/>
+      </el-tooltip>
+      <el-tooltip effect="dark" :content="emailStore.contentData.delType === 'trash' ? $t('permanentDelete') : $t('delete')">
+        <Icon v-perm="'email:delete'" class="icon" icon="uiw:delete" width="16" height="16" @click="handleDelete"/>
+      </el-tooltip>
       <span class="star" v-if="emailStore.contentData.showStar">
         <Icon class="icon" @click="changeStar" v-if="email.isStar" icon="fluent-color:star-16" width="20" height="20"/>
         <Icon class="icon" @click="changeStar" v-else icon="solar:star-line-duotone" width="18.5" height="18.5"/>
@@ -43,8 +48,8 @@
             <el-alert v-if="email.status === 5" :closable="false" :title="$t('delayed')" class="email-msg" type="warning" show-icon />
           </div>
           <el-scrollbar class="htm-scrollbar" :class="!email.attList?.length ? 'bottom-distance' : ''">
-            <ShadowHtml class="shadow-html" :html="formatImage(email.content)" v-if="email.content" />
-            <pre v-else class="email-text" >{{email.text}}</pre>
+            <ShadowHtml class="shadow-html" :class="{ 'is-light-compat': emailLightCompat }" :html="formatImage(email.content)" :dark="emailDarkMode" v-if="email.content" />
+            <pre v-else class="email-text" :class="{ 'is-light-compat': emailLightCompat }">{{email.text}}</pre>
           </el-scrollbar>
           <div class="att" v-if="email.attList?.length > 0">
             <div class="att-title">
@@ -86,7 +91,7 @@ import ShadowHtml from '@/components/shadow-html/index.vue'
 import {computed, reactive, ref, watch, onMounted, onUnmounted, nextTick} from "vue";
 import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
-import {emailDelete, emailRead} from "@/request/email.js";
+import {emailDelete, emailPermanentDelete, emailRead, emailRestore} from "@/request/email.js";
 import {Icon} from "@iconify/vue";
 import {useEmailStore} from "@/store/email.js";
 import {useUnreadStore} from "@/store/unread.js";
@@ -292,36 +297,70 @@ function changeStar() {
   }
 }
 
+const emailDarkMode = computed(() => uiStore.dark && !uiStore.darkEmailCompat)
+const emailLightCompat = computed(() => uiStore.dark && uiStore.darkEmailCompat)
+
 const handleBack = () => {
   router.back()
 }
 
+const handleRestore = () => {
+  const id = email.value.emailId
+  emailRestore([id]).then(() => {
+    ElMessage({
+      message: t('restoreSuccessMsg'),
+      type: 'success',
+      plain: true,
+    })
+    emailStore.trashScroll?.deleteEmail?.([id])
+    emailStore.emailScroll?.refreshList?.()
+    emailStore.sendScroll?.refreshList?.()
+    emailStore.starScroll?.refreshList?.()
+    unreadStore.scheduleRefresh()
+    router.back()
+  })
+}
+
 const handleDelete = () => {
-  ElMessageBox.confirm(t('delEmailConfirm'), {
+  const delType = emailStore.contentData.delType
+  const confirmText = delType === 'trash'
+    ? t('delOneTrashConfirm')
+    : (delType === 'logic' ? t('moveToTrashConfirm') : t('delEmailConfirm'))
+
+  ElMessageBox.confirm(confirmText, {
     confirmButtonText: t('confirm'),
     cancelButtonText: t('cancel'),
     type: 'warning'
   }).then(() => {
-    if (emailStore.contentData.delType === 'logic') {
-      emailDelete(email.value.emailId).then(() => {
+    const id = email.value.emailId
+    if (delType === 'logic') {
+      emailDelete(id).then(() => {
         ElMessage({
-          message: t('delSuccessMsg'),
+          message: t('movedToTrashMsg'),
           type: 'success',
           plain: true,
         })
-        emailStore.deleteIds = [email.value.emailId]
+        emailStore.deleteIds = [id]
+        nextTick(() => emailStore.trashScroll?.refreshList?.())
         unreadStore.scheduleRefresh()
       })
-    } else  {
-
-
-      allEmailDelete(email.value.emailId).then(() => {
+    } else if (delType === 'trash') {
+      emailPermanentDelete(id).then(() => {
+        ElMessage({
+          message: t('permanentDelSuccessMsg'),
+          type: 'success',
+          plain: true,
+        })
+        emailStore.deleteIds = [id]
+      })
+    } else {
+      allEmailDelete(id).then(() => {
         ElMessage({
           message: t('delSuccessMsg'),
           type: 'success',
           plain: true,
         })
-        emailStore.deleteIds = [email.value.emailId]
+        emailStore.deleteIds = [id]
       })
     }
 
@@ -542,15 +581,11 @@ const handleDelete = () => {
   }
 }
 
-.shadow-html::after  {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--message-block-color); /* 半透明黑色蒙层 */
-  pointer-events: none; /* 不影响点击 */
+.shadow-html.is-light-compat {
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid var(--light-border-color);
 }
 
 .email-text {
@@ -558,6 +593,14 @@ const handleDelete = () => {
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
+
+  &.is-light-compat {
+    background: #FFFFFF;
+    color: #13181D;
+    border-radius: 8px;
+    padding: 14px;
+    border: 1px solid var(--light-border-color);
+  }
 }
 
 .bottom-distance {

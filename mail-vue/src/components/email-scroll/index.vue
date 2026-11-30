@@ -12,9 +12,12 @@
 
         <Icon class="icon reload" icon="ion:reload" width="18" height="18" @click="refresh"/>
         <slot name="first"></slot>
-        <Icon v-perm="'email:delete'" class="icon delete" icon="uiw:delete" width="16" height="16"
-              v-if="getSelectedMailsIds().length > 0"
-              @click="handleDelete"/>
+        <el-tooltip v-if="props.type === 'trash' && getSelectedMailsIds().length > 0" effect="dark" :content="t('restore')">
+          <Icon class="icon" icon="fluent:arrow-undo-20-regular" width="19" height="19" @click="handleRestore"/>
+        </el-tooltip>
+        <el-tooltip v-if="getSelectedMailsIds().length > 0" effect="dark" :content="props.type === 'trash' ? t('permanentDelete') : t('delete')">
+          <Icon v-perm="'email:delete'" class="icon delete" icon="uiw:delete" width="16" height="16" @click="handleDelete"/>
+        </el-tooltip>
         <Icon v-perm="'email:delete'" class="icon delete" icon="fluent:mail-read-20-regular" width="21" height="21"
               v-if="getSelectedMailsIds().length > 0 && showUnread"
               @click="handleRead"/>
@@ -27,6 +30,7 @@
       </div>
     </div>
 
+    <slot name="banner"></slot>
     <div ref="scroll" class="scroll">
       <UseVirtualList ref="scrollbarRef"
                         @scroll="onScroll"
@@ -109,6 +113,7 @@
                 </div>
               </div>
               <div class="email-right" :style="showUserInfo ? 'align-self: start;':''">
+                <span v-if="props.type === 'trash' && item.trashRemainText" class="trash-remain-tag">{{ item.trashRemainText }}</span>
                 <span class="email-time" :style="(item.unread === EmailUnreadEnum.UNREAD && showUnread) ? 'font-weight: bold' : ''">{{ item.formatCreateTime }}</span>
               </div>
             </div>
@@ -220,11 +225,19 @@
               </div>
             </template>
           </el-dropdown-item>
-          <el-dropdown-item @click="rightDelete(rightClickEmail.emailId)">
+          <el-dropdown-item v-if="props.type === 'trash'" @click="rightRestore(rightClickEmail.emailId)">
+            <template #default>
+              <div class="right-dropdown-item">
+                <Icon icon="fluent:arrow-undo-20-regular" width="19" height="19" />
+                <span>{{t('restore')}}</span>
+              </div>
+            </template>
+          </el-dropdown-item>
+          <el-dropdown-item v-perm="'email:delete'" @click="rightDelete(rightClickEmail.emailId)">
             <template #default>
               <div class="right-dropdown-item">
                 <Icon icon="uiw:delete" width="16" height="20" style="margin-left: 1px;margin-right: 3px" />
-                <span>{{t('delete')}}</span>
+                <span>{{ props.type === 'trash' ? t('permanentDelete') : t('delete') }}</span>
               </div>
             </template>
           </el-dropdown-item>
@@ -243,7 +256,7 @@ import {useUnreadStore} from "@/store/unread.js";
 import {useUiStore} from "@/store/ui.js";
 import {useSettingStore} from "@/store/setting.js";
 import {sleep} from "@/utils/time-utils.js"
-import {fromNow} from "@/utils/day.js";
+import {fromNow, tzDayjs} from "@/utils/day.js";
 import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
 import { UseVirtualList } from '@vueuse/components'
@@ -252,6 +265,7 @@ import { useScroll } from '@vueuse/core'
 const props = defineProps({
   getEmailList: Function,
   emailDelete: Function,
+  emailRestore: Function,
   emailRead: Function,
   starAdd: Function,
   starCancel: Function,
@@ -629,17 +643,44 @@ function localRead(emailIds) {
   })
 }
 
+function performRestore(emailIds) {
+  if (!props.emailRestore || !emailIds?.length) return;
+  props.emailRestore(emailIds).then(() => {
+    ElMessage({
+      message: t('restoreSuccessMsg'),
+      type: 'success',
+      plain: true
+    })
+    deleteEmail(emailIds);
+    emailStore.emailScroll?.refreshList?.();
+    emailStore.sendScroll?.refreshList?.();
+    emailStore.starScroll?.refreshList?.();
+    refreshUnread();
+  })
+}
+
+function handleRestore() {
+  const emailIds = getSelectedMailsIds();
+  performRestore(emailIds);
+}
+
+function rightRestore(emailId) {
+  performRestore([emailId]);
+}
+
 function rightDelete(emailId) {
 
-  if (props.type === 'all-email') {
-    ElMessageBox.confirm(t('delOneEmailConfirm'), {
+  if (props.type === 'all-email' || props.type === 'trash') {
+    const confirmText = props.type === 'trash' ? t('delOneTrashConfirm') : t('delOneEmailConfirm');
+    const successText = props.type === 'trash' ? t('permanentDelSuccessMsg') : t('delSuccessMsg');
+    ElMessageBox.confirm(confirmText, {
       confirmButtonText: t('confirm'),
       cancelButtonText: t('cancel'),
       type: 'warning'
     }).then(() => {
       props.emailDelete([emailId]).then(() => {
         ElMessage({
-          message: t('delSuccessMsg'),
+          message: successText,
           type: 'success',
           plain: true
         })
@@ -651,12 +692,13 @@ function rightDelete(emailId) {
   }
   props.emailDelete([emailId]).then(() => {
     ElMessage({
-      message: t('delSuccessMsg'),
+      message: t('movedToTrashMsg'),
       type: 'success',
       plain: true
     })
     emailStore.deleteIds = [emailId];
-        refreshUnread()
+    nextTick(() => emailStore.trashScroll?.refreshList?.());
+    refreshUnread()
   })
 }
 
@@ -683,7 +725,14 @@ async function copyCode(code) {
 }
 
 function handleDelete() {
-  ElMessageBox.confirm(t('delEmailsConfirm'), {
+  const confirmText = props.type === 'trash'
+    ? t('delTrashEmailsConfirm')
+    : (props.type === 'all-email' || props.type === 'draft' ? t('delEmailsConfirm') : t('moveToTrashConfirm'));
+  const successText = props.type === 'trash'
+    ? t('permanentDelSuccessMsg')
+    : (props.type === 'all-email' ? t('delSuccessMsg') : t('movedToTrashMsg'));
+
+  ElMessageBox.confirm(confirmText, {
     confirmButtonText: t('confirm'),
     cancelButtonText: t('cancel'),
     type: 'warning'
@@ -698,24 +747,36 @@ function handleDelete() {
     const emailIds = getSelectedMailsIds();
     props.emailDelete(emailIds).then(() => {
       ElMessage({
-        message: t('delSuccessMsg'),
+        message: successText,
         type: 'success',
         plain: true
       })
       emailStore.deleteIds = emailIds;
-        refreshUnread()
+      if (!['trash', 'all-email', 'draft'].includes(props.type)) {
+        nextTick(() => emailStore.trashScroll?.refreshList?.());
+      }
+      refreshUnread()
     })
   })
 }
 
 function deleteEmail(emailIds) {
+  let removed = 0;
   emailIds.forEach(emailId => {
-    emailList.forEach((item, index) => {
-      if (emailId === item.emailId) {
-        emailList.splice(index, 1);
-      }
-    })
+    const index = emailList.findIndex(item => item.emailId === emailId);
+    if (index > -1) {
+      emailList.splice(index, 1);
+      removed++;
+    }
   })
+  if (removed > 0 && total.value > 0) {
+    total.value = Math.max(0, total.value - removed);
+  }
+  if (emailList.length === 0) {
+    checkAll.value = false;
+    isIndeterminate.value = false;
+    checkedEmailCount.value = 0;
+  }
   if (emailList.length < queryParam.size && !noLoading.value) {
     getEmailList()
   }
@@ -894,9 +955,21 @@ function getEmailList(refresh = false) {
   })
 }
 
+function formatTrashRemain(deleteTime) {
+  if (!deleteTime) return '';
+  const expireMs = tzDayjs(deleteTime).add(7, 'day').valueOf();
+  const diffMs = expireMs - Date.now();
+  if (diffMs <= 0) return t('trashExpiringSoon');
+  const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+  return t('trashRemainDays', { days });
+}
+
 function handleList(list) {
   list.forEach(email => {
     email.formatCreateTime = fromNow(email.createTime);
+    if (props.type === 'trash') {
+      email.trashRemainText = formatTrashRemain(email.deleteTime);
+    }
     email.test = t('received')
     const statusIconMap = {
       0: { icon: 'ic:round-mark-email-read', color: '#51C76B', content: t('received') },
@@ -990,8 +1063,8 @@ function renderHighlight(value) {
 
 
 .email-container {
-  display: grid;
-  grid-template-rows: auto 1fr;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   font-size: 14px;
   color: var(--el-text-color-primary);
@@ -1001,7 +1074,8 @@ function renderHighlight(value) {
 
 .scroll {
   margin: 0;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 
   .virtual {
@@ -1306,8 +1380,18 @@ function renderHighlight(value) {
     font-size: 12px;
     white-space: nowrap;
     display: flex;
+    gap: 8px;
     padding-left: 15px;
     align-items: center;
+
+    .trash-remain-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--light-ill);
+      color: var(--secondary-text-color);
+      border: 1px solid var(--light-border-color);
+    }
     @media (max-width: 1366px) {
       display: none;
     }
@@ -1371,6 +1455,7 @@ function renderHighlight(value) {
 }
 
 .header-actions {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;

@@ -7,6 +7,7 @@ export const useEmailStore = defineStore('email', {
         deleteIds: 0,
         starScroll: null,
         emailScroll: null,
+        trashScroll: null,
         cancelStarEmailId: 0,
         addStarEmailId: 0,
         contentData: {
@@ -14,7 +15,8 @@ export const useEmailStore = defineStore('email', {
             delType: null,
             showStar: true,
             showReply: true,
-            showUnread: false
+            showUnread: false,
+            showRestore: false
         },
         sendScroll: null,
         detailMap: {},

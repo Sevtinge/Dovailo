@@ -54,6 +54,7 @@ function jumpContent(email) {
   emailStore.contentData.delType = 'logic'
   emailStore.contentData.showStar = true
   emailStore.contentData.showReply = true
+  emailStore.contentData.showRestore = false
   router.push({name: 'content', params: {mailbox: 'sent'}})
 }
 

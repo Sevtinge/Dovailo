@@ -42,6 +42,7 @@ const starService = {
 	},
 
 	async list(c, params, userId) {
+		await emailService.ensureDeleteTimeColumn(c);
 		let { emailId, size, full } = params;
 		emailId = Number(emailId) || 0;
 		size = Number(size);

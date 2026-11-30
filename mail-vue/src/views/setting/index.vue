@@ -216,6 +216,15 @@
               <div class="row-label" style="margin-bottom: 12px">{{$t('themeStyle')}}</div>
               <ThemeSelector/>
             </div>
+            <div class="setting-row">
+              <div class="row-meta">
+                <div class="row-label">{{$t('darkModeCompat')}}</div>
+                <div class="row-desc">{{$t('darkModeCompatDesc')}}</div>
+              </div>
+              <div class="row-action">
+                <el-switch v-model="uiStore.darkEmailCompat"/>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1242,7 +1251,8 @@ function submitPwd() {
 }
 
 .theme-block {
-  padding-top: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--light-border-color);
 }
 
 /* 通行密钥 */

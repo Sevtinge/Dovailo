@@ -596,11 +596,7 @@ const mcpService = {
 				}
 				const ids = (args.emailIds || []).map(Number).filter(Boolean);
 				if (!ids.length) return toolErr('emailIds must be a non-empty array');
-				await orm(c)
-					.update(email)
-					.set({ isDel: isDel.DELETE })
-					.where(and(eq(email.userId, userId), inArray(email.emailId, ids)))
-					.run();
+				await emailService.delete(c, { emailIds: ids.join(',') }, userId);
 				return toolOk({ deleted: ids });
 			}
 

@@ -205,6 +205,7 @@ function jumpContent(email) {
   emailStore.contentData.delType = 'physics'
   emailStore.contentData.showStar = false
   emailStore.contentData.showReply = false
+  emailStore.contentData.showRestore = false
   router.push({name: 'content', params: {mailbox: 'all-mail'}})
 }
 

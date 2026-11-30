@@ -9,6 +9,22 @@ export function emailDelete(emailIds) {
     return http.delete('/email/delete?emailIds=' + emailIds)
 }
 
+export function emailTrashList(emailId, size, full) {
+    return http.get('/email/trashList', {params: {emailId, size, full}})
+}
+
+export function emailRestore(emailIds) {
+    return http.put('/email/restore', {emailIds})
+}
+
+export function emailPermanentDelete(emailIds) {
+    return http.delete('/email/permanentDelete?emailIds=' + emailIds)
+}
+
+export function emailEmptyTrash() {
+    return http.delete('/email/emptyTrash')
+}
+
 export function emailLatest(emailId, accountId, allReceive) {
     return http.get('/email/latest', {params: {emailId, accountId, allReceive}, noMsg: true, timeout: 35 * 1000})
 }

@@ -17,6 +17,7 @@ import roleService from './role-service';
 import user from '../entity/user';
 import starService from './star-service';
 import dayjs from 'dayjs';
+import { toUtc } from '../utils/date-uitil';
 import kvConst from '../const/kv-const';
 import { t } from '../i18n/i18n'
 import domainUtils from '../utils/domain-uitls';
@@ -29,9 +30,40 @@ import verifyUtils from '../utils/verify-utils';
 import { notifyMailWsFromContext } from '../websocket/notify';
 import { notifyMailPushFromContext } from '../push/notify';
 
+const TRASH_RETENTION_DAYS = 7;
+let deleteTimeColumnReady = false;
+
+function parseEmailIdList(emailIds) {
+	const list = Array.isArray(emailIds) ? emailIds : String(emailIds || '').split(',');
+	return [...new Set(list.map(Number).filter(id => Number.isInteger(id) && id > 0))];
+}
+
 const emailService = {
 
+	async ensureDeleteTimeColumn(c) {
+		if (deleteTimeColumnReady) return;
+		try {
+			await c.env.db.prepare(`ALTER TABLE email ADD COLUMN delete_time TEXT NOT NULL DEFAULT '';`).run();
+			await c.env.db.prepare(
+				`UPDATE email SET delete_time = CURRENT_TIMESTAMP WHERE is_del = ${isDel.DELETE} AND status != ${emailConst.status.SAVING} AND (delete_time IS NULL OR delete_time = '')`
+			).run();
+		} catch (e) {
+			const msg = String(e?.message || e?.cause?.message || '');
+			if (!msg.includes('duplicate column') && !msg.includes('no such table')) {
+				console.warn('ensureDeleteTimeColumn:', msg);
+				throw e;
+			}
+		}
+		try {
+			await c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_email_trash_clean ON email(is_del, delete_time)`).run();
+		} catch (e) {
+			console.warn('ensureDeleteTimeColumn index:', e?.message || e);
+		}
+		deleteTimeColumnReady = true;
+	},
+
 	async list(c, params, userId) {
+		await this.ensureDeleteTimeColumn(c);
 
 		let {
 			emailId,
@@ -344,29 +376,160 @@ const emailService = {
 	},
 
 	async delete(c, params, userId) {
-		const { emailIds } = params;
-		const emailIdList = emailIds.split(',').map(Number);
-		const { syncDelete } = await settingService.query(c);
+		await this.ensureDeleteTimeColumn(c);
+		const emailIdList = parseEmailIdList(params.emailIds);
+		if (!emailIdList.length) return;
 
-		if (syncDelete === settingConst.syncDelete.OPEN) {
-			const owned = await orm(c).select({ emailId: email.emailId }).from(email)
-				.where(and(eq(email.userId, userId), inArray(email.emailId, emailIdList)))
-				.all();
-			const ownedIds = owned.map(row => row.emailId);
-			if (ownedIds.length) {
-				await this.physicsDelete(c, { emailIds: ownedIds.join(',') });
-			}
-			return;
-		}
-
-		await orm(c).update(email).set({ isDel: isDel.DELETE }).where(
+		const deleteTime = toUtc().format('YYYY-MM-DD HH:mm:ss');
+		await orm(c).update(email).set({ isDel: isDel.DELETE, deleteTime }).where(
 			and(
 				eq(email.userId, userId),
+				eq(email.isDel, isDel.NORMAL),
 				inArray(email.emailId, emailIdList)))
 			.run();
 	},
 
-	receive(c, params, cidAttList, r2domain) {
+	async trashList(c, params, userId) {
+		await this.ensureDeleteTimeColumn(c);
+		let { emailId, size, full } = params;
+		emailId = Number(emailId) || 0;
+		size = Number(size);
+		full = Number(full);
+
+		if (isNaN(size)) {
+			size = 10;
+		}
+		if (size > 50) {
+			size = 50;
+		}
+		if (isNaN(full)) {
+			full = 1;
+		}
+		full = full === 1;
+
+		const baseConditions = [
+			eq(email.userId, userId),
+			eq(email.isDel, isDel.DELETE),
+			ne(email.status, emailConst.status.SAVING),
+			eq(account.isDel, isDel.NORMAL),
+		];
+		const listConditions = emailId ? [...baseConditions, lt(email.emailId, emailId)] : baseConditions;
+		const columns = full ? emailListColumns : emailBriefColumns;
+
+		const listQuery = orm(c)
+			.select({
+				...columns,
+				starId: star.starId
+			})
+			.from(email)
+			.leftJoin(
+				star,
+				and(
+					eq(star.emailId, email.emailId),
+					eq(star.userId, userId)
+				)
+			)
+			.innerJoin(
+				account,
+				eq(account.accountId, email.accountId)
+			)
+			.where(and(...listConditions))
+			.orderBy(desc(email.emailId))
+			.limit(size)
+			.all();
+
+		const totalQuery = orm(c).select({ total: count() }).from(email)
+			.innerJoin(account, eq(account.accountId, email.accountId))
+			.where(and(...baseConditions))
+			.get();
+
+		let [list, totalRow] = await Promise.all([listQuery, totalQuery]);
+
+		list = list.map(item => ({
+			...item,
+			isStar: item.starId != null ? 1 : 0
+		}));
+
+		if (full) {
+			await this.emailAddAtt(c, list);
+		} else {
+			this.applyListText(list);
+		}
+
+		return { list, total: totalRow.total };
+	},
+
+	async restore(c, params, userId) {
+		await this.ensureDeleteTimeColumn(c);
+		const emailIdList = parseEmailIdList(params.emailIds);
+		if (!emailIdList.length) return;
+
+		const owned = await orm(c)
+			.select({ emailId: email.emailId })
+			.from(email)
+			.innerJoin(account, eq(account.accountId, email.accountId))
+			.where(and(
+				eq(email.userId, userId),
+				eq(email.isDel, isDel.DELETE),
+				ne(email.status, emailConst.status.SAVING),
+				eq(account.isDel, isDel.NORMAL),
+				inArray(email.emailId, emailIdList)
+			))
+			.all();
+		const ownedIds = owned.map(row => row.emailId);
+		if (!ownedIds.length) return;
+
+		await orm(c).update(email).set({ isDel: isDel.NORMAL, deleteTime: '' })
+			.where(inArray(email.emailId, ownedIds))
+			.run();
+	},
+
+	async permanentDelete(c, params, userId) {
+		await this.ensureDeleteTimeColumn(c);
+		const emailIdList = parseEmailIdList(params.emailIds);
+		if (!emailIdList.length) return;
+
+		const owned = await orm(c)
+			.select({ emailId: email.emailId })
+			.from(email)
+			.where(and(
+				eq(email.userId, userId),
+				eq(email.isDel, isDel.DELETE),
+				ne(email.status, emailConst.status.SAVING),
+				inArray(email.emailId, emailIdList)
+			))
+			.all();
+		const ownedIds = owned.map(row => row.emailId);
+		if (ownedIds.length) {
+			await this.physicsDelete(c, { emailIds: ownedIds.join(',') });
+		}
+	},
+
+	async emptyTrash(c, userId) {
+		await this.ensureDeleteTimeColumn(c);
+		const batchSize = 95;
+		while (true) {
+			const rows = await orm(c)
+				.select({ emailId: email.emailId })
+				.from(email)
+				.innerJoin(account, eq(account.accountId, email.accountId))
+				.where(and(
+					eq(email.userId, userId),
+					eq(email.isDel, isDel.DELETE),
+					ne(email.status, emailConst.status.SAVING),
+					eq(account.isDel, isDel.NORMAL)
+				))
+				.limit(batchSize)
+				.all();
+			if (!rows.length) break;
+			const emailIds = rows.map(row => row.emailId);
+			await this.physicsDelete(c, { emailIds: emailIds.join(',') });
+			if (rows.length < batchSize) break;
+		}
+	},
+
+	async receive(c, params, cidAttList, r2domain) {
+		await this.ensureDeleteTimeColumn(c);
 		params.content = this.imgReplace(params.content, cidAttList, r2domain)
 		return orm(c).insert(email).values({ ...params }).returning().get();
 	},
@@ -678,6 +841,7 @@ const emailService = {
 
 	// 三个渠道共用的发件记录保存：恢复正文图片 URL、保存附件并更新发送计数。
 	async saveSentEmail(c, params) {
+		await this.ensureDeleteTimeColumn(c);
 		const {
 			accountId, userId, name, subject, text, html, sendEmail, receiveEmail,
 			ccEmail = [], bccEmail = [],
@@ -1175,7 +1339,8 @@ const emailService = {
 		return document.toString();
 	},
 
-	selectById(c, emailId) {
+	async selectById(c, emailId) {
+		await this.ensureDeleteTimeColumn(c);
 		return orm(c).select().from(email).where(
 			and(eq(email.emailId, emailId),
 				eq(email.isDel, isDel.NORMAL)))
@@ -1183,6 +1348,7 @@ const emailService = {
 	},
 
 	async latest(c, params, userId) {
+		await this.ensureDeleteTimeColumn(c);
 		let { emailId, accountId, allReceive } = params;
 		allReceive = Number(allReceive);
 
@@ -1254,6 +1420,7 @@ const emailService = {
 	},
 
 	async allList(c, params) {
+		await this.ensureDeleteTimeColumn(c);
 
 		let { emailId, size, name, subject, accountEmail, userEmail, type, timeSort, full, text, searchType, startDate, endDate } = params;
 
@@ -1337,6 +1504,7 @@ const emailService = {
 	},
 
 	async allEmailLatest(c, params) {
+		await this.ensureDeleteTimeColumn(c);
 
 		const { emailId } = params;
 
@@ -1373,7 +1541,8 @@ const emailService = {
 	},
 
 	async restoreByUserId(c, userId) {
-		await orm(c).update(email).set({ isDel: isDel.NORMAL }).where(eq(email.userId, userId)).run();
+		await this.ensureDeleteTimeColumn(c);
+		await orm(c).update(email).set({ isDel: isDel.NORMAL, deleteTime: '' }).where(eq(email.userId, userId)).run();
 	},
 
 	async completeReceive(c, status, emailId) {
@@ -1396,6 +1565,37 @@ const emailService = {
 			 SET status = ${emailConst.status.NOONE}
 			 WHERE status = ${emailConst.status.SAVING}`
 		).run();
+	},
+
+	async autoCleanTrash(c) {
+		await this.ensureDeleteTimeColumn(c);
+		const cutoff = toUtc().subtract(TRASH_RETENTION_DAYS, 'day').format('YYYY-MM-DD HH:mm:ss');
+		const batchSize = 95;
+
+		while (true) {
+			const rows = await orm(c)
+				.select({ emailId: email.emailId })
+				.from(email)
+				.where(and(
+					eq(email.isDel, isDel.DELETE),
+					ne(email.status, emailConst.status.SAVING),
+					ne(email.deleteTime, ''),
+					lt(email.deleteTime, cutoff)
+				))
+				.limit(batchSize)
+				.all();
+
+			if (!rows.length) {
+				break;
+			}
+
+			const emailIds = rows.map(row => row.emailId);
+			await this.physicsDelete(c, { emailIds: emailIds.join(',') });
+
+			if (rows.length < batchSize) {
+				break;
+			}
+		}
 	},
 
 	async autoClean(c) {

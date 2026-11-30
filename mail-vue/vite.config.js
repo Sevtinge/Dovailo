@@ -8,6 +8,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(({mode}) => {
     const env = loadEnv(mode, process.cwd(), 'VITE')
+    const pwaName = env.VITE_PWA_NAME || 'Dovailo'
     const devProxyTarget = env.VITE_BASE_URL?.startsWith('http')
         ? new URL(env.VITE_BASE_URL).origin
         : 'http://127.0.0.1:8787'
@@ -24,11 +25,19 @@ export default defineConfig(({mode}) => {
         },
         base: env.VITE_STATIC_URL || '/',
         plugins: [vue(),
+            {
+                name: 'html-pwa-name',
+                transformIndexHtml(html) {
+                    return html
+                        .replace(/(<meta name="application-name" content=")[^"]*(">)/, `$1${pwaName}$2`)
+                        .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*(">)/, `$1${pwaName}$2`)
+                }
+            },
             VitePWA({
                 injectRegister: 'script-defer',
                 manifest: {
-                    name: env.VITE_PWA_NAME,
-                    short_name: env.VITE_PWA_NAME,
+                    name: pwaName,
+                    short_name: pwaName,
                     background_color: '#FFFFFF',
                     theme_color: '#FFFFFF',
                     icons: [
@@ -36,6 +45,19 @@ export default defineConfig(({mode}) => {
                             src: 'mail-pwa.png',
                             sizes: '192x192',
                             type: 'image/png',
+                            purpose: 'any',
+                        },
+                        {
+                            src: 'mail-pwa-512.png',
+                            sizes: '512x512',
+                            type: 'image/png',
+                            purpose: 'any',
+                        },
+                        {
+                            src: 'mail-pwa-maskable.png',
+                            sizes: '512x512',
+                            type: 'image/png',
+                            purpose: 'maskable',
                         }
                     ],
                 },

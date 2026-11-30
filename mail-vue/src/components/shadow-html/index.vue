@@ -7,10 +7,11 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { sanitizeEmailHtml } from '@/utils/email-html.js'
+import { applyDarkModeToShadowContent } from '@/utils/email-dark-mode.js'
 
 const BLOCKED_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'BASE', 'FRAME'])
 
-const HOST_CSS = `
+const BASE_HOST_CSS = `
   :host {
     all: initial;
     width: 100%;
@@ -19,7 +20,6 @@ const HOST_CSS = `
                 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
     font-size: 14px;
     line-height: 1.5;
-    color: #13181D;
     word-break: break-word;
   }
 
@@ -34,11 +34,9 @@ const HOST_CSS = `
 
   a {
     text-decoration: none;
-    color: #0E70DF;
   }
 
   .shadow-content {
-    background: #FFFFFF;
     width: fit-content;
     height: fit-content;
     min-width: 100%;
@@ -50,10 +48,54 @@ const HOST_CSS = `
   }
 `
 
+const LIGHT_THEME_CSS = `
+  :host {
+    color-scheme: light;
+    color: #13181D;
+  }
+
+  a {
+    color: #0E70DF;
+  }
+
+  .shadow-content {
+    background: #FFFFFF;
+  }
+`
+
+const DARK_THEME_CSS = `
+  :host {
+    color-scheme: dark;
+    color: #EDEDEE;
+  }
+
+  a {
+    color: #60A5FA;
+  }
+
+  hr {
+    border-color: #3A3A3D;
+  }
+
+  blockquote {
+    border-left-color: #3A3A3D;
+    color: #B8BCC4;
+  }
+
+  .shadow-content {
+    background: #141414;
+    color: #EDEDEE;
+  }
+`
+
 const props = defineProps({
   html: {
     type: String,
     required: true
+  },
+  dark: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -65,7 +107,7 @@ function updateContent() {
   if (!shadowRoot) return
 
   const style = document.createElement('style')
-  style.textContent = HOST_CSS
+  style.textContent = BASE_HOST_CSS + (props.dark ? DARK_THEME_CSS : LIGHT_THEME_CSS)
 
   const content = document.createElement('div')
   content.className = 'shadow-content'
@@ -74,6 +116,14 @@ function updateContent() {
   // 只取 CSSOM 解析后的声明。属性值里的标签不会再被当成 HTML。
   if (doc.body?.style?.cssText) {
     content.style.cssText = doc.body.style.cssText
+  }
+  const bodyBg = doc.body?.getAttribute('bgcolor')
+  if (bodyBg && !content.style.backgroundColor) {
+    content.style.backgroundColor = bodyBg
+  }
+  const bodyText = doc.body?.getAttribute('text')
+  if (bodyText && !content.style.color) {
+    content.style.color = bodyText
   }
 
   for (const node of doc.head.querySelectorAll('style')) {
@@ -86,10 +136,17 @@ function updateContent() {
   content.querySelectorAll('script,iframe,object,embed,link,meta,base,frame').forEach((node) => node.remove())
 
   shadowRoot.replaceChildren(style, content)
+
+  if (props.dark) {
+    applyDarkModeToShadowContent(content)
+  }
 }
 
 function autoScale() {
   if (!shadowRoot || !contentBox.value) return
+
+  const hostElement = shadowRoot.host
+  hostElement.style.zoom = ''
 
   const parent = contentBox.value
   const shadowContent = shadowRoot.querySelector('.shadow-content')
@@ -103,7 +160,6 @@ function autoScale() {
 
   const scale = parentWidth / childWidth
 
-  const hostElement = shadowRoot.host
   hostElement.style.zoom = scale
 }
 
@@ -113,7 +169,7 @@ onMounted(() => {
   autoScale()
 })
 
-watch(() => props.html, () => {
+watch(() => [props.html, props.dark], () => {
   updateContent()
   autoScale()
 })
