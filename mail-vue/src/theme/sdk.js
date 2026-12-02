@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue';
 import { RouterView, RouterLink } from 'vue-router';
 import { Icon } from '@iconify/vue';
+import { ElDropdown, ElDropdownMenu, ElDropdownItem, ElInput } from 'element-plus';
 import router from '@/router/index.js';
 import i18n from '@/i18n/index.js';
 import { useUiStore } from '@/store/ui.js';
@@ -87,7 +88,11 @@ export function createThemeSdk(themeMeta, runtimeActions = {}) {
         components: {
             RouterView,
             RouterLink,
-            Icon
+            Icon,
+            ElDropdown,
+            ElDropdownMenu,
+            ElDropdownItem,
+            ElInput
         },
         assetUrl(relPath) {
             return buildThemeAssetUrl(themeMeta, relPath);

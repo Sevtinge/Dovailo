@@ -593,6 +593,7 @@ const zh = {
     refreshing: '正在刷新...',
     refreshed: '已刷新',
     securitySettings: '安全设置',
+    personalization: '个性化',
     tabMail: '邮件',
     tabStarred: '星标',
     tabSettings: '设置',

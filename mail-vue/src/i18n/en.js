@@ -593,6 +593,7 @@ const en = {
     refreshing: 'Refreshing...',
     refreshed: 'Updated',
     securitySettings: 'Security',
+    personalization: 'Personalization',
     tabMail: 'Mail',
     tabStarred: 'Starred',
     tabSettings: 'Settings',

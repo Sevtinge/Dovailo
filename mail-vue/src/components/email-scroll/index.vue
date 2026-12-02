@@ -1585,9 +1585,9 @@ function renderHighlight(value) {
   }
 
   .header-right {
-    display: grid;
-    grid-template-columns: auto auto;
+    display: flex;
     align-items: center;
+    gap: 12px;
     height: 100%;
     color: var(--el-text-color-primary);
 
@@ -1614,7 +1614,7 @@ function renderHighlight(value) {
   }
 
   .more-icon {
-    margin-left: 15px;
+    flex-shrink: 0;
   }
 
   @media (max-width: 767px) {

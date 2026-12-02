@@ -38,7 +38,8 @@ const props = defineProps({
   },
   fallback: {
     type: [Object, Function],
-    required: true
+    required: false,
+    default: null
   },
   protectAdmin: {
     type: Boolean,

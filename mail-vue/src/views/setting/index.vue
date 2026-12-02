@@ -218,7 +218,7 @@
           <div class="card-header">
             <div class="card-heading">
               <Icon class="card-icon" icon="fluent:paint-brush-24-regular" width="18" height="18"/>
-              <span class="title" id="theme-label">{{$t('themeStyle')}} · {{$t('language')}}</span>
+              <span class="title" id="theme-label">{{$t('personalization')}}</span>
             </div>
           </div>
           <div class="card-body">
@@ -1455,6 +1455,7 @@ function submitPwd() {
 .identity-name {
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1478,15 +1479,29 @@ function submitPwd() {
 .inline-edit-btn {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
   border-radius: 6px;
   font-size: 12px;
+  line-height: 1;
   font-weight: 500;
   color: var(--el-color-primary);
   background: rgba(var(--accent-rgb), 0.1);
   cursor: pointer;
+  flex-shrink: 0;
+  vertical-align: middle;
   transition: background-color 0.15s ease;
+
+  :deep(svg) {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  span {
+    line-height: 1;
+  }
 
   &:hover {
     background: rgba(var(--accent-rgb), 0.18);

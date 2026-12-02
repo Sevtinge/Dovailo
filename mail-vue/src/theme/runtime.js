@@ -15,6 +15,8 @@ const ALLOWED_VIEW_SLOTS = new Set([
     'header',
     'mobile-subnav',
     'mobile-tabbar',
+    'user-mobile-controls',
+    'user-mobile-list',
     'login',
     'email',
     'content',

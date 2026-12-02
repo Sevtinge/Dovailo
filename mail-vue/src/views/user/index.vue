@@ -25,6 +25,13 @@
       <Icon class="icon mobile-hide-refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
       <Icon class="icon" icon="uiw:delete" width="16" height="16" @click="delUser"/>
     </div>
+    <ThemeViewSlot
+        name="user-mobile-controls"
+        :params="params"
+        :on-search="search"
+        :on-open-add="openAdd"
+        :on-change-time-sort="changeTimeSort"
+    />
     <PullRefresh class="ptr-wrap" :on-refresh="pullRefresh">
     <el-scrollbar ref="scrollbarRef" class="scrollbar">
       <div>
@@ -115,6 +122,19 @@
             </template>
           </el-table-column>
         </el-table>
+        <ThemeViewSlot
+            name="user-mobile-list"
+            :users="users"
+            :current-user-type="userStore.user.type"
+            :to-role-name="toRoleName"
+            :set-status-name="setStatusName"
+            :on-open-set-pwd="openSetPwd"
+            :on-open-set-type="openSetType"
+            :on-set-status="setStatus"
+            :on-restore="restore"
+            :on-open-account-list="openAccountList"
+            :on-open-details="openDetails"
+        />
         <div class="pagination" v-if="total > 10">
           <el-pagination
               :size="pageSize"
@@ -396,6 +416,7 @@ import {roleSelectUse} from "@/request/role.js";
 import {Icon} from "@iconify/vue";
 import loading from "@/components/loading/index.vue";
 import PullRefresh from "@/components/pull-refresh/index.vue";
+import ThemeViewSlot from "@/theme/ThemeViewSlot.vue";
 import {tzDayjs} from "@/utils/day.js";
 import {useSettingStore} from "@/store/setting.js";
 import {isEmail} from "@/utils/verify-utils.js";
