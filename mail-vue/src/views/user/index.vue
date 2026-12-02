@@ -379,7 +379,7 @@
 </template>
 
 <script setup>
-import {defineOptions, h, reactive, ref, watch} from 'vue'
+import {defineOptions, h, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
 import {
   userList,
   userDelete,
@@ -1060,9 +1060,18 @@ function getUserList(loading = true) {
   })
 }
 
-window.onresize = () => {
+onMounted(() => {
   adjustWidth()
-};
+  window.addEventListener('resize', adjustWidth)
+})
+
+onActivated(() => {
+  adjustWidth()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', adjustWidth)
+})
 
 adjustWidth()
 
@@ -1074,10 +1083,10 @@ function adjustWidth() {
   sendNumShow.value = width > 685
   typeShow.value = width > 767
   emailWidth.value = width > 480 ? 230 : null
-  settingWidth.value = width < 480 ? (locale.value === 'en' ? 85 : 75) : null
-  expandWidth.value = width < 480 ? 30 : 35
+  settingWidth.value = width < 480 ? (locale.value === 'en' ? 76 : 68) : null
+  expandWidth.value = width < 480 ? 34 : 35
   pagerCount.value = width < 768 ? 7 : 11
-  receiveWidth.value = width < 480 ? 90 : null
+  receiveWidth.value = width < 480 ? 78 : null
   layout.value = width < 768 ? 'pager' : 'prev, pager, next,sizes, total'
   phonePageShow.value = width < 768
   pageSize.value = width < 380 ? 'small' : ''
@@ -1161,6 +1170,31 @@ function adjustWidth() {
 
   .icon {
     cursor: pointer;
+  }
+
+  @media (max-width: 767px) {
+    gap: 10px 8px;
+    padding: 10px 12px;
+
+    .search {
+      order: 1;
+      flex: 1 1 calc(100% - 102px);
+      min-width: 0;
+    }
+
+    .search-input {
+      width: 100%;
+    }
+
+    .status-select {
+      order: 2;
+      flex-shrink: 0;
+      width: 92px !important;
+    }
+
+    .icon {
+      order: 3;
+    }
   }
 }
 
@@ -1326,6 +1360,17 @@ function adjustWidth() {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
+  @media (max-width: 767px) {
+    padding: 0 6px;
+  }
+}
+
+@media (max-width: 767px) {
+  :deep(.el-table-column--selection .cell) {
+    padding: 0 4px;
+    display: flex;
+    justify-content: center;
+  }
 }
 
 :deep(.receive .cell) {

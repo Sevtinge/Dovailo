@@ -1,5 +1,20 @@
 const DARK_BASE_BG = { r: 20, g: 20, b: 20, a: 1 }
 
+function resolveHostDarkBaseBg() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return DARK_BASE_BG
+  const probe = document.createElement('div')
+  probe.style.display = 'none'
+  probe.style.backgroundColor = 'var(--wise-canvas, var(--el-bg-color, #141414))'
+  document.body.appendChild(probe)
+  const computed = window.getComputedStyle(probe).backgroundColor
+  probe.remove()
+  const parsed = parseRgba(computed)
+  if (parsed && parsed.a > 0.5 && relativeLuminance(parsed) < 0.2) {
+    return { r: parsed.r, g: parsed.g, b: parsed.b, a: 1 }
+  }
+  return DARK_BASE_BG
+}
+
 const SKIP_TAGS = new Set(['STYLE', 'SCRIPT', 'NOSCRIPT', 'LINK', 'META', 'IMG', 'VIDEO', 'AUDIO', 'CANVAS', 'PICTURE', 'SOURCE', 'SVG'])
 
 export function parseRgba(value) {
@@ -117,13 +132,17 @@ function isLightColor(rgba) {
   return l > 0.82
 }
 
-export function adaptBackgroundColor(rgba) {
+export function adaptBackgroundColor(rgba, baseBg = DARK_BASE_BG) {
   const { h, s, l } = rgbToHsl(rgba.r, rgba.g, rgba.b)
 
   if (s <= 0.15) {
-    // 浅灰/纯白背景映射到中性深灰阶：#FFFFFF -> #141414，浅灰容器保留微弱层次
-    const nextL = Math.max(0.08, Math.min(0.22, 0.08 + (1 - l) * 0.45))
-    const rgb = hslToRgb(h, Math.min(s, 0.05), nextL)
+    // 纯白背景直接对齐当前主题真实深色画布（如 Wise #111112 或默认 #141414）
+    if (l >= 0.96) {
+      return { r: baseBg.r, g: baseBg.g, b: baseBg.b, a: rgba.a }
+    }
+    const baseHsl = rgbToHsl(baseBg.r, baseBg.g, baseBg.b)
+    const nextL = Math.max(baseHsl.l, Math.min(0.22, baseHsl.l + (1 - l) * 0.45))
+    const rgb = hslToRgb(baseHsl.h, Math.min(baseHsl.s, 0.05), nextL)
     return { ...rgb, a: rgba.a }
   }
 
@@ -246,11 +265,12 @@ export function applyDarkModeToShadowContent(rootEl) {
   walk(rootEl, -1)
 
   // 第二阶段：自顶向下推算实际有效背景并应用深色适配样式
+  const hostDarkBase = resolveHostDarkBaseBg()
   const resolvedBg = new Array(records.length)
 
   for (let i = 0; i < records.length; i++) {
     const rec = records[i]
-    const parentBg = rec.parentIdx >= 0 ? resolvedBg[rec.parentIdx] : DARK_BASE_BG
+    const parentBg = rec.parentIdx >= 0 ? resolvedBg[rec.parentIdx] : hostDarkBase
     const hasBgUrl = rec.bgImage && rec.bgImage.includes('url(')
 
     let currentBg = parentBg
@@ -262,7 +282,7 @@ export function applyDarkModeToShadowContent(rootEl) {
       currentBg = compositeOver(gradientFallback, parentBg)
     } else if (rec.bg && rec.bg.a > 0.05) {
       if (!hasBgUrl && isLightColor(rec.bg)) {
-        const adaptedBg = adaptBackgroundColor(rec.bg)
+        const adaptedBg = adaptBackgroundColor(rec.bg, hostDarkBase)
         rec.el.style.setProperty('background-color', toCssColor(adaptedBg), 'important')
         currentBg = compositeOver(adaptedBg, parentBg)
       } else {

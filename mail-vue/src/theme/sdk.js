@@ -66,6 +66,7 @@ export function createThemeSdk(themeMeta, runtimeActions = {}) {
         router,
         i18n: {
             t: (...args) => i18n.global.t(...args),
+            te: (...args) => i18n.global.te(...args),
             get locale() { return i18n.global.locale.value; },
             set locale(val) { i18n.global.locale.value = val; }
         },

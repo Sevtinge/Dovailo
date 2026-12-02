@@ -146,7 +146,7 @@
 </template>
 <script setup>
 import {Icon} from "@iconify/vue";
-import {defineOptions, nextTick, reactive, ref} from "vue";
+import {defineOptions, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, ref} from "vue";
 import {roleAdd, roleDelete, rolePermTree, roleRoleList, roleSet, roleSetDef} from "@/request/role.js";
 import loading from '@/components/loading/index.vue';
 import PullRefresh from '@/components/pull-refresh/index.vue';
@@ -409,15 +409,24 @@ function getRoleList() {
 function adjustWidth() {
   desShow.value = window.innerWidth > 767
   settingWidth.value = window.innerWidth < 480 ? (locale.value === 'en' ? 85 : 75) : null
-  sortWidth.value = window.innerWidth < 480 ? 75 : null
-  roleWidth.value = window.innerWidth < 480 ? 180 : 200
+  sortWidth.value = window.innerWidth < 480 ? 64 : null
+  roleWidth.value = window.innerWidth < 480 ? 150 : 200
 }
 
 adjustWidth()
 
-window.onresize = () => {
+onMounted(() => {
   adjustWidth()
-};
+  window.addEventListener('resize', adjustWidth)
+})
+
+onActivated(() => {
+  adjustWidth()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', adjustWidth)
+})
 
 
 </script>
@@ -562,6 +571,14 @@ window.onresize = () => {
     height: auto;
     min-height: 100%;
     padding-bottom: calc(88px + var(--safe-bottom));
+  }
+}
+
+:deep(.el-table .cell) {
+  overflow: visible;
+  text-overflow: clip;
+  @media (max-width: 767px) {
+    padding: 0 6px;
   }
 }
 

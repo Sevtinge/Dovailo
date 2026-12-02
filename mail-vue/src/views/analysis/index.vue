@@ -121,7 +121,7 @@
 <script setup>
 import {Icon} from "@iconify/vue";
 import {useTransition} from "@vueuse/core";
-import {defineOptions, onActivated, onDeactivated, onMounted, reactive, ref, watch, computed} from "vue";
+import {defineOptions, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch, computed} from "vue";
 import echarts from "@/echarts/index.js";
 import dayjs from "dayjs";
 import {analysisEcharts} from "@/request/analysis.js";
@@ -272,10 +272,18 @@ onDeactivated(() => {
   leaveWidth = window.innerWidth
 })
 
-window.onresize = () => {
+const handleAnalysisResize = () => {
   setStyle()
   widthChange()
 }
+
+onMounted(() => {
+  window.addEventListener('resize', handleAnalysisResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleAnalysisResize)
+})
 
 watch(() => uiStore.dark, () => {
   if (route.name !== 'analysis') return

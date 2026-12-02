@@ -413,7 +413,12 @@ onActivated(() => {
   })
 })
 
+const handleResize = () => {
+  isMobile.value = innerWidth < 1367
+}
+
 onMounted(() => {
+  window.addEventListener('resize', handleResize)
   timer = setInterval(() => {
     emailList.forEach(email => {
       email.formatCreateTime = fromNow(email.createTime);
@@ -422,14 +427,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
   clearInterval(timer)
 })
 
 getEmailList()
-
-window.onresize = () => {
-  isMobile.value = innerWidth < 1367
-}
 
 function onScroll(e) {
   scrollTop = e.target.scrollTop;

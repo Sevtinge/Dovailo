@@ -3,9 +3,7 @@
     v-if="activeCustomComp"
     :is="activeCustomComp"
     :key="renderKey"
-    :sdk="themeRuntime.sdk"
-    :fallback="fallback"
-    v-bind="$attrs"
+    v-bind="customCompBindings"
   >
     <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
       <slot :name="slotName" v-bind="slotProps || {}"/>
@@ -23,13 +21,15 @@
 </template>
 
 <script setup>
-import { computed, onErrorCaptured, ref, watch } from 'vue';
+import { computed, onErrorCaptured, ref, useAttrs, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { themeRuntime, reportSlotError } from './runtime.js';
 
 defineOptions({
   inheritAttrs: false
 });
+
+const attrs = useAttrs();
 
 const props = defineProps({
   name: {
@@ -71,6 +71,25 @@ const activeCustomComp = computed(() => {
     return null;
   }
   return themeRuntime.views?.[props.name] || null;
+});
+
+function declaresProp(comp, key) {
+  const declared = comp?.props;
+  if (!declared) return false;
+  if (Array.isArray(declared)) return declared.includes(key);
+  return Object.prototype.hasOwnProperty.call(declared, key);
+}
+
+const customCompBindings = computed(() => {
+  const comp = activeCustomComp.value;
+  const bindings = { ...attrs };
+  if (comp && declaresProp(comp, 'sdk')) {
+    bindings.sdk = themeRuntime.sdk;
+  }
+  if (comp && declaresProp(comp, 'fallback')) {
+    bindings.fallback = props.fallback;
+  }
+  return bindings;
 });
 
 const renderKey = computed(() => {

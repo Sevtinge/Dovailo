@@ -103,6 +103,9 @@ function initEditor() {
       const wiseInk = cs.getPropertyValue('--wise-ink').trim();
       const bg = wiseBg || cs.getPropertyValue('--el-bg-color').trim() || (uiStore.dark ? '#141414' : '#FFFFFF');
       const ink = wiseInk || cs.getPropertyValue('--el-text-color-primary').trim() || (uiStore.dark ? '#EDEDEE' : '#0F172A');
+      const fontFamily = cs.getPropertyValue('--wise-display-font').trim()
+        || getComputedStyle(document.body).fontFamily
+        || 'Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
       const hasCustom = Boolean(themeRuntime.activeTheme);
       return `:root {
          --scrollbar-track-color: ${hasCustom ? bg : (uiStore.dark ? '#141414' : '#FFFFFF')};
@@ -112,6 +115,7 @@ function initEditor() {
          background: ${bg} !important;
          background-color: ${bg} !important;
          color: ${ink} !important;
+         font-family: ${fontFamily};
       }`;
     })(),
     plugins: 'link image advlist lists  emoticons fullscreen  table preview code',

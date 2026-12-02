@@ -82,6 +82,28 @@ button, input, select, textarea {
     background-color: var(--el-bg-color) !important;
 }
 
+.tox .tox-editor-header,
+.tox .tox-toolbar,
+.tox .tox-toolbar--scrolling,
+.tox .tox-toolbar__primary,
+.tox .tox-toolbar__overflow,
+.tox .tox-toolbar__group,
+.tox .tox-toolbar-overlord {
+    background: var(--wise-canvas, var(--el-bg-color)) !important;
+    background-color: var(--wise-canvas, var(--el-bg-color)) !important;
+    background-image: none !important;
+}
+
+.tox .tox-tbtn:not(:hover):not(:active):not(.tox-tbtn--enabled):not(.tox-tbtn--active):not(.tox-tbtn--select),
+.tox .tox-tbtn:focus:not(:hover):not(.tox-tbtn--enabled):not(.tox-tbtn--select),
+.tox .tox-tbtn--disabled,
+.tox .tox-tbtn:disabled,
+.tox .tox-split-button:not(:hover):not(.tox-tbtn--enabled),
+.tox .tox-split-button:focus {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
 .tox .tox-dialog--width-lg {
     height: 850px !important;
     @media (max-width: 1024px) {

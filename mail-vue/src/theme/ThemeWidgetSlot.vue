@@ -3,18 +3,19 @@
     v-if="widgetComp"
     :is="widgetComp"
     :key="renderKey"
-    :sdk="themeRuntime.sdk"
-    v-bind="$attrs"
+    v-bind="widgetCompBindings"
   />
 </template>
 
 <script setup>
-import { computed, onErrorCaptured, ref, watch } from 'vue';
+import { computed, onErrorCaptured, ref, useAttrs, watch } from 'vue';
 import { themeRuntime, reportSlotError } from './runtime.js';
 
 defineOptions({
   inheritAttrs: false
 });
+
+const attrs = useAttrs();
 
 const props = defineProps({
   name: {
@@ -36,6 +37,22 @@ const widgetComp = computed(() => {
   if (themeRuntime.safeMode || crashed.value) return null;
   if (themeRuntime.slotErrors?.[`widget:${props.name}`]) return null;
   return themeRuntime.widgets?.[props.name] || null;
+});
+
+function declaresProp(comp, key) {
+  const declared = comp?.props;
+  if (!declared) return false;
+  if (Array.isArray(declared)) return declared.includes(key);
+  return Object.prototype.hasOwnProperty.call(declared, key);
+}
+
+const widgetCompBindings = computed(() => {
+  const comp = widgetComp.value;
+  const bindings = { ...attrs };
+  if (comp && declaresProp(comp, 'sdk')) {
+    bindings.sdk = themeRuntime.sdk;
+  }
+  return bindings;
 });
 
 const renderKey = computed(() => {

@@ -8,6 +8,8 @@
 import { ref, onMounted, watch } from 'vue'
 import { sanitizeEmailHtml } from '@/utils/email-html.js'
 import { applyDarkModeToShadowContent } from '@/utils/email-dark-mode.js'
+import { themeRuntime } from '@/theme/runtime.js'
+import { useUiStore } from '@/store/ui.js'
 
 const BLOCKED_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'BASE', 'FRAME'])
 
@@ -51,40 +53,40 @@ const BASE_HOST_CSS = `
 const LIGHT_THEME_CSS = `
   :host {
     color-scheme: light;
-    color: #13181D;
+    color: var(--wise-ink, var(--el-text-color-primary, #13181D));
   }
 
   a {
-    color: #0E70DF;
+    color: var(--el-color-primary, #0E70DF);
   }
 
   .shadow-content {
-    background: #FFFFFF;
+    background: var(--wise-canvas, var(--el-bg-color, #FFFFFF));
   }
 `
 
 const DARK_THEME_CSS = `
   :host {
     color-scheme: dark;
-    color: #EDEDEE;
+    color: var(--wise-ink, var(--el-text-color-primary, #EDEDEE));
   }
 
   a {
-    color: #60A5FA;
+    color: var(--accent-active-text, #60A5FA);
   }
 
   hr {
-    border-color: #3A3A3D;
+    border-color: var(--wise-border-ring, #3A3A3D);
   }
 
   blockquote {
-    border-left-color: #3A3A3D;
-    color: #B8BCC4;
+    border-left-color: var(--wise-border-ring, #3A3A3D);
+    color: var(--wise-body, #B8BCC4);
   }
 
   .shadow-content {
-    background: #141414;
-    color: #EDEDEE;
+    background: var(--wise-canvas, var(--el-bg-color, #141414));
+    color: var(--wise-ink, var(--el-text-color-primary, #EDEDEE));
   }
 `
 
@@ -120,6 +122,7 @@ const props = defineProps({
   }
 })
 
+const uiStore = useUiStore()
 const container = ref(null)
 const contentBox = ref(null)
 let shadowRoot = null
@@ -199,7 +202,7 @@ onMounted(() => {
   autoScale()
 })
 
-watch(() => [props.html, props.dark, props.forceWhite], () => {
+watch(() => [props.html, props.dark, props.forceWhite, uiStore.accentColor, themeRuntime.revisionKey], () => {
   updateContent()
   autoScale()
 })
