@@ -3,18 +3,52 @@ import NProgress from 'nprogress';
 import {useUiStore} from "@/store/ui.js";
 import {useSettingStore} from "@/store/setting.js";
 import {cvtR2Url} from "@/utils/convert.js";
+import {createThemedRouteView} from "@/theme/createThemedRouteView.js";
+import {enterSafeMode} from "@/theme/runtime.js";
+
+const ThemedLayout = createThemedRouteView('layout', () => import('@/layout/index.vue'), {
+    componentName: 'layout',
+    protectAdmin: true
+});
+const ThemedEmail = createThemedRouteView('email', () => import('@/views/email/index.vue'), {
+    componentName: 'email'
+});
+const ThemedContent = createThemedRouteView('content', () => import('@/views/content/index.vue'), {
+    componentName: 'content'
+});
+const ThemedStar = createThemedRouteView('star', () => import('@/views/star/index.vue'), {
+    componentName: 'star'
+});
+const ThemedTrash = createThemedRouteView('trash', () => import('@/views/trash/index.vue'), {
+    componentName: 'trash'
+});
+const ThemedLogin = createThemedRouteView('login', () => import('@/views/login/index.vue'), {
+    componentName: 'login'
+});
+const ThemedNotFound = createThemedRouteView('404', () => import('@/views/404/index.vue'), {
+    componentName: '404'
+});
 
 const routes = [
+    {
+        path: '/_safe-theme',
+        name: 'safe-theme',
+        beforeEnter: () => {
+            enterSafeMode();
+            const token = localStorage.getItem('token');
+            return token ? '/system-settings' : '/login';
+        }
+    },
     {
         path: '/',
         name: 'layout',
         redirect: '/inbox',
-        component: () => import('@/layout/index.vue'),
+        component: ThemedLayout,
         children: [
             {
                 path: '/inbox',
                 name: 'email',
-                component: () => import('@/views/email/index.vue'),
+                component: ThemedEmail,
                 meta: {
                     title: 'inbox',
                     name: 'email',
@@ -24,7 +58,7 @@ const routes = [
             {
                 path: '/:mailbox(inbox|starred|sent|all-mail|trash)/messages',
                 name: 'content',
-                component: () => import('@/views/content/index.vue'),
+                component: ThemedContent,
                 meta: {
                     title: 'message',
                     name: 'content',
@@ -44,7 +78,7 @@ const routes = [
             {
                 path: '/starred',
                 name: 'star',
-                component: () => import('@/views/star/index.vue'),
+                component: ThemedStar,
                 meta: {
                     title: 'starred',
                     name: 'star',
@@ -54,7 +88,7 @@ const routes = [
             {
                 path: '/trash',
                 name: 'trash',
-                component: () => import('@/views/trash/index.vue'),
+                component: ThemedTrash,
                 meta: {
                     title: 'trash',
                     name: 'trash',
@@ -71,7 +105,7 @@ const routes = [
     {
         path: '/login',
         name: 'login',
-        component: () => import('@/views/login/index.vue')
+        component: ThemedLogin
     },
     {
         path: '/test',
@@ -81,7 +115,7 @@ const routes = [
     {
         path: '/:pathMatch(.*)*',
         name: '404',
-        component: () => import('@/views/404/index.vue')
+        component: ThemedNotFound
     }
 ]
 
@@ -110,6 +144,10 @@ router.beforeEach((to, from, next) => {
         timer = setTimeout(() => {
             NProgress.start()
         }, 100)
+    }
+
+    if (to.path === '/_safe-theme') {
+        return next()
     }
 
     const token = localStorage.getItem('token')

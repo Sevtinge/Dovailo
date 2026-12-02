@@ -11,6 +11,7 @@ import loading from "@/components/loading/index.vue";
 import {useI18n} from 'vue-i18n'
 import {useUiStore} from '@/store/ui.js'
 import {useSettingStore} from '@/store/setting.js'
+import {themeRuntime} from '@/theme/runtime.js'
 
 defineExpose({
   clearEditor,
@@ -53,7 +54,7 @@ watch(() => props.defValue, (newValue) => {
   }
 });
 
-watch(() => [uiStore.dark, settingStore.lang], () => {
+watch(() => [uiStore.dark, settingStore.lang, themeRuntime.revisionKey], () => {
   destroyEditor();
   initEditor();
 });
@@ -96,10 +97,16 @@ function initEditor() {
     forced_root_block: 'div',
     skin: `${uiStore.dark ? 'oxide-dark' : 'oxide'}`,
     content_css: `/tinymce/css/index.css,${uiStore.dark ? 'dark' : 'default'}`,
-    content_style: `:root {
-         --scrollbar-track-color: ${uiStore.dark ? '#141414' : '#FFFFFF'};
+    content_style: (() => {
+      const cs = getComputedStyle(document.documentElement);
+      const bg = cs.getPropertyValue('--el-bg-color').trim() || (uiStore.dark ? '#141414' : '#FFFFFF');
+      const ink = cs.getPropertyValue('--el-text-color-primary').trim() || (uiStore.dark ? '#EDEDEE' : '#0F172A');
+      const hasCustom = Boolean(themeRuntime.activeTheme);
+      return `:root {
+         --scrollbar-track-color: ${hasCustom ? bg : (uiStore.dark ? '#141414' : '#FFFFFF')};
          --scrollbar-thumb-color: ${uiStore.dark ? '#636466' : '#A8ABB2'};
-    }`,
+      }${hasCustom ? ` body { background: ${bg} !important; color: ${ink} !important; }` : ''}`;
+    })(),
     plugins: 'link image advlist lists  emoticons fullscreen  table preview code',
     toolbar: 'bold emoticons forecolor backcolor italic fontsize | alignleft aligncenter alignright alignjustify | outdent indent |  bullist numlist | link image  | table code preview fullscreen',
     toolbar_mode: 'scrolling',

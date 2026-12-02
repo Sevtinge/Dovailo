@@ -48,6 +48,36 @@
     }
     const metaTag = document.getElementById('theme-color-meta');
     metaTag.setAttribute('content', isDark ? '#141414' : '#FFFFFF');
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const safeParam = searchParams.get('safe_theme');
+      const isSafe = window.location.pathname === '/_safe-theme' || safeParam === '1' || safeParam === 'true' || (safeParam !== '0' && safeParam !== 'false' && sessionStorage.getItem('dovailo_safe_theme') === '1');
+      if (!isSafe) {
+        const cachedStr = localStorage.getItem('dovailo_theme_cache');
+        if (cachedStr) {
+          const cached = JSON.parse(cachedStr);
+          if (cached && cached.id) {
+            document.documentElement.setAttribute('data-custom-theme', cached.id);
+            const vars = cached.variables || {};
+            const toDecls = (map) => Object.entries(map || {})
+              .filter(([k, v]) => /^--[a-zA-Z0-9_-]{1,64}$/.test(k) && typeof v === 'string' && v.trim())
+              .map(([k, v]) => '  ' + k + ': ' + v.trim() + ';')
+              .join('\n');
+            const lightCss = toDecls(vars.light);
+            const darkCss = toDecls(vars.dark);
+            const blocks = [];
+            if (lightCss) blocks.push('html[data-custom-theme="' + cached.id + '"] {\n' + lightCss + '\n}');
+            if (darkCss) blocks.push('html.dark[data-custom-theme="' + cached.id + '"] {\n' + darkCss + '\n}');
+            if (blocks.length) {
+              const st = document.createElement('style');
+              st.id = 'dovailo-theme-vars-preload';
+              st.textContent = blocks.join('\n');
+              document.head.appendChild(st);
+            }
+          }
+        }
+      }
+    } catch (_) {}
   </script>
 </head>
 <style>

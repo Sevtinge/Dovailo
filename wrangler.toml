@@ -47,6 +47,7 @@ new_sqlite_classes = ["MailHub"]
 
 [vars]
 #ai_model = ""			#ai模型,不填默认使用@cf/meta/llama-3.1-8b-instruct-fast
+#allow_custom_theme = true	#是否允许管理员上传自定义主题包，设为false可禁用上传
 #analysis_cache = false	#是否开启分析数据缓存
 #orm_log = false		#是否sql日志
 #domain = []			#邮件域名可配置多个 示例: ["example1.com","example2.com"]

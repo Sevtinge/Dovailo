@@ -8,6 +8,7 @@ const constant = {
 	ATTACHMENT_PREFIX: 'attachments/',
 	BACKGROUND_PREFIX: 'static/background/',
 	AVATAR_PREFIX: 'static/avatar/',
+	THEME_PREFIX: 'static/themes/',
 	ADMIN_ROLE: {
 		name: 'admin',
 		sendCount: 0,

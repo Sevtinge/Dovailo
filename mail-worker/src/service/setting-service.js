@@ -45,6 +45,38 @@ const settingService = {
 		}
 	},
 
+	async ensureThemeConfigColumn(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE setting ADD COLUMN theme_config TEXT NOT NULL DEFAULT '{}';`).run();
+		} catch (e) {
+			if (!isDuplicateColumnError(e)) {
+				console.warn('ensureThemeConfigColumn:', e?.cause?.message || e?.message);
+			}
+		}
+	},
+
+	normalizeThemeConfig(raw) {
+		let parsed = {};
+		if (typeof raw === 'string') {
+			try {
+				parsed = raw ? JSON.parse(raw) : {};
+			} catch {
+				parsed = {};
+			}
+		} else if (raw && typeof raw === 'object') {
+			parsed = raw;
+		}
+		const themes = Array.isArray(parsed.themes) ? parsed.themes.filter(t => t && typeof t === 'object' && t.id) : [];
+		const activeThemeId = typeof parsed.activeThemeId === 'string' && themes.some(t => t.id === parsed.activeThemeId)
+			? parsed.activeThemeId
+			: '';
+		return {
+			activeThemeId,
+			allowUserSwitch: parsed.allowUserSwitch !== false,
+			themes
+		};
+	},
+
 	normalizeAiConfig(raw) {
 		let parsed = {};
 		if (typeof raw === 'string') {
@@ -72,15 +104,17 @@ const settingService = {
 		try {
 			settingRow = await orm(c).select().from(setting).get();
 			// D1 DQS fallback: missing columns in SELECT can silently return the literal column name
-			if (settingRow && (settingRow.loginUi === 'login_ui' || settingRow.aiConfig === 'ai_config')) {
+			if (settingRow && (settingRow.loginUi === 'login_ui' || settingRow.aiConfig === 'ai_config' || settingRow.themeConfig === 'theme_config')) {
 				await this.ensureLoginUiColumn(c);
 				await this.ensureAiConfigColumn(c);
+				await this.ensureThemeConfigColumn(c);
 				settingRow = await orm(c).select().from(setting).get();
 			}
 		} catch (e) {
 			if (isMissingColumnError(e)) {
 				await this.ensureLoginUiColumn(c);
 				await this.ensureAiConfigColumn(c);
+				await this.ensureThemeConfigColumn(c);
 				settingRow = await orm(c).select().from(setting).get();
 			} else {
 				throw e;
@@ -93,6 +127,7 @@ const settingService = {
 			settingRow.loginUi = {};
 		}
 		settingRow.aiConfig = this.normalizeAiConfig(settingRow.aiConfig);
+		settingRow.themeConfig = this.normalizeThemeConfig(settingRow.themeConfig);
 		settingRow.r2Domain = '';
 		c.set('setting', settingRow);
 		await c.env.kv.put(KvConst.SETTING, JSON.stringify(settingRow));
@@ -141,6 +176,7 @@ const settingService = {
 		setting.emailPrefixFilter = setting.emailPrefixFilter.split(",").filter(Boolean);
 		setting.autoRefresh = Number(setting.autoRefresh) === 1 ? 1 : 2; // 1 关闭，2 开启
 		setting.aiConfig = this.normalizeAiConfig(setting.aiConfig);
+		setting.themeConfig = this.normalizeThemeConfig(setting.themeConfig);
 
 		c.set?.('setting', setting);
 		return setting;
@@ -156,7 +192,8 @@ const settingService = {
 		const settingRow = {
 			...settingRowRaw,
 			resendTokens: { ...(settingRowRaw.resendTokens || {}) },
-			aiConfig: this.normalizeAiConfig(settingRowRaw.aiConfig)
+			aiConfig: this.normalizeAiConfig(settingRowRaw.aiConfig),
+			themeConfig: this.normalizeThemeConfig(settingRowRaw.themeConfig)
 		};
 
 		settingRow.secretKey = settingRow.secretKey ? `${settingRow.secretKey.slice(0, 6)}******` : null;
@@ -248,12 +285,19 @@ const settingService = {
 			params.aiConfig = JSON.stringify(this.normalizeAiConfig(merged));
 		}
 
+		if (params.themeConfig !== undefined) {
+			params.themeConfig = typeof params.themeConfig === 'string'
+				? params.themeConfig
+				: JSON.stringify(this.normalizeThemeConfig(params.themeConfig));
+		}
+
 		try {
 			await orm(c).update(setting).set({ ...params }).returning().get();
 		} catch (e) {
 			if (isMissingColumnError(e)) {
 				await this.ensureLoginUiColumn(c);
 				await this.ensureAiConfigColumn(c);
+				await this.ensureThemeConfigColumn(c);
 				await orm(c).update(setting).set({ ...params }).returning().get();
 			} else {
 				throw e;
@@ -315,10 +359,51 @@ const settingService = {
 		return this.get(c);
 	},
 
+	async setThemeConfig(c, themeConfig) {
+		const normalized = this.normalizeThemeConfig(themeConfig);
+		const serialized = JSON.stringify(normalized);
+		try {
+			await orm(c).update(setting).set({ themeConfig: serialized }).run();
+		} catch (e) {
+			if (isMissingColumnError(e)) {
+				await this.ensureThemeConfigColumn(c);
+				await orm(c).update(setting).set({ themeConfig: serialized }).run();
+			} else {
+				throw e;
+			}
+		}
+		await this.refresh(c);
+		return normalized;
+	},
+
 	async websiteConfig(c) {
 
 		const settingRow = await this.get(c);
 		const token = await userContext.getToken(c);
+		const rawThemeConfig = this.normalizeThemeConfig(settingRow.themeConfig);
+		const allowCustomTheme = !(c.env.allow_custom_theme === false || String(c.env.allow_custom_theme || '').toLowerCase() === 'false');
+		const publicThemeConfig = {
+			activeThemeId: rawThemeConfig.activeThemeId || '',
+			allowUserSwitch: rawThemeConfig.allowUserSwitch !== false,
+			allowUpload: allowCustomTheme,
+			themes: (rawThemeConfig.themes || []).map(item => ({
+				id: item.id,
+				name: item.name,
+				version: item.version,
+				specVersion: item.specVersion || 1,
+				author: item.author || '',
+				description: item.description || '',
+				revision: item.revision || '',
+				prefix: item.prefix || '',
+				preview: item.preview || '',
+				entry: item.entry || '',
+				styles: Array.isArray(item.styles) ? item.styles : [],
+				variables: item.variables || { light: {}, dark: {} },
+				slots: Array.isArray(item.slots) ? item.slots : [],
+				widgets: Array.isArray(item.widgets) ? item.widgets : [],
+				uploadedAt: item.uploadedAt || ''
+			}))
+		};
 
 		return {
 			register: settingRow.register,
@@ -355,6 +440,7 @@ const settingService = {
 			minEmailPrefix: settingRow.minEmailPrefix,
 			projectLink: settingRow.projectLink,
 			loginUi: settingRow.loginUi || {},
+			themeConfig: publicThemeConfig,
 			aiAssistantEnabled: Boolean(
 				settingRow.aiConfig?.summaryEnabled !== false &&
 				(settingRow.hasWorkersAi || (settingRow.aiConfig?.apiBaseUrl && settingRow.aiConfig?.hasApiKey && settingRow.aiConfig?.apiModel))

@@ -26,6 +26,14 @@ import fileUtils from '../utils/file-utils';
 import totpService from './totp-service';
 import passkeyService from './passkey-service';
 
+const USER_THEME_ID_REGEX = /^[a-z0-9][a-z0-9-]{1,47}$/;
+
+function isMissingColumnError(e) {
+	return [e?.message, e?.cause?.message].some(
+		msg => typeof msg === 'string' && (msg.includes('no such column') || msg.includes('has no column named'))
+	);
+}
+
 function isWebpBytes(bytes) {
 	if (!bytes || bytes.length < 12) return false;
 	return bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
@@ -58,6 +66,7 @@ const userService = {
 		user.role = roleRow;
 		user.type = userRow.type;
 		user.avatar = userRow.avatar && userRow.avatar !== 'avatar' ? userRow.avatar : '';
+		user.uiTheme = this.normalizeUserUiTheme(userRow.uiTheme);
 
 		if (c.env.admin === userRow.email) {
 			user.role = constant.ADMIN_ROLE
@@ -77,6 +86,38 @@ const userService = {
 		}
 		const { salt, hash } = await cryptoUtils.hashPassword(password);
 		await orm(c).update(user).set({ password: hash, salt: salt }).where(eq(user.userId, userId)).run();
+	},
+
+	normalizeUserUiTheme(raw) {
+		const val = String(raw ?? '').trim();
+		if (!val || val === 'ui_theme') return '';
+		if (val === '__builtin__' || val === 'classic') return '__builtin__';
+		const lower = val.toLowerCase();
+		return USER_THEME_ID_REGEX.test(lower) ? lower : '';
+	},
+
+	async ensureUiThemeColumn(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE user ADD COLUMN ui_theme TEXT NOT NULL DEFAULT '';`).run();
+		} catch (e) {
+			if (!String(e?.cause?.message || e?.message || '').includes('duplicate column')) {
+				console.warn('ensureUiThemeColumn:', e?.cause?.message || e?.message);
+			}
+		}
+	},
+
+	async setUiTheme(c, params, userId) {
+		const normalized = this.normalizeUserUiTheme(params?.uiTheme);
+		if (normalized && normalized !== '__builtin__') {
+			const settingRow = await settingService.query(c);
+			const themes = settingRow?.themeConfig?.themes || [];
+			if (!themes.some(item => item.id === normalized)) {
+				throw new BizError('指定的主题不存在', 404);
+			}
+		}
+		await this.ensureUiThemeColumn(c);
+		await orm(c).update(user).set({ uiTheme: normalized }).where(eq(user.userId, userId)).run();
+		return normalized;
 	},
 
 	async ensureAvatarColumn(c) {
@@ -167,12 +208,27 @@ const userService = {
 		return orm(c).select().from(user).where(eq(user.userId, userId)).get();
 	},
 
-	selectById(c, userId) {
-		return orm(c).select().from(user).where(
+	async selectById(c, userId) {
+		const runQuery = () => orm(c).select().from(user).where(
 			and(
 				eq(user.userId, userId),
 				eq(user.isDel, isDel.NORMAL)))
 			.get();
+		try {
+			const row = await runQuery();
+			if (row && row.uiTheme === 'ui_theme') {
+				await this.ensureUiThemeColumn(c);
+				return await runQuery();
+			}
+			return row;
+		} catch (e) {
+			if (isMissingColumnError(e)) {
+				await this.ensureUiThemeColumn(c);
+				await this.ensureAvatarColumn(c);
+				return await runQuery();
+			}
+			throw e;
+		}
 	},
 
 	async delete(c, userId) {

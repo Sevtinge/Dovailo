@@ -25,4 +25,5 @@ import '../api/passkey-api'
 import '../api/totp-api'
 import '../api/mcp-api'
 import '../api/avatar-api'
+import '../api/theme-api'
 export default app;

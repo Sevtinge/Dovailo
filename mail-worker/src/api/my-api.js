@@ -18,6 +18,11 @@ app.put('/my/setAvatar', async (c) => {
 	return c.json(result.ok(avatar));
 });
 
+app.put('/my/setUiTheme', async (c) => {
+	const uiTheme = await userService.setUiTheme(c, await c.req.json(), userContext.getUserId(c));
+	return c.json(result.ok(uiTheme));
+});
+
 app.delete('/my/deleteAvatar', async (c) => {
 	await userService.deleteAvatar(c, userContext.getUserId(c));
 	return c.json(result.ok());

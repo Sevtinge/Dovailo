@@ -16,6 +16,10 @@ export function setAvatar(avatar) {
     return http.put('/my/setAvatar', {avatar})
 }
 
+export function setUiTheme(uiTheme) {
+    return http.put('/my/setUiTheme', {uiTheme}, {noMsg: true})
+}
+
 export function deleteAvatar() {
     return http.delete('/my/deleteAvatar')
 }

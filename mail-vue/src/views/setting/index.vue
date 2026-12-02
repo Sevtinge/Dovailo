@@ -242,6 +242,29 @@
               <div class="row-label" style="margin-bottom: 12px">{{$t('themeStyle')}}</div>
               <ThemeSelector/>
             </div>
+            <div class="setting-row" v-if="showUserThemeSwitcher">
+              <div class="row-meta">
+                <div class="row-label">{{$t('themePackageLabel')}}</div>
+                <div class="row-desc">{{$t('themePackageDesc')}}</div>
+              </div>
+              <div class="row-action">
+                <el-select
+                  v-model="selectedCustomTheme"
+                  class="language-select"
+                  style="width: 180px"
+                  @change="onUserThemeChange"
+                >
+                  <el-option :label="$t('themeFollowSite')" value="" />
+                  <el-option :label="$t('themeBuiltinName')" :value="BUILTIN_THEME_ID" />
+                  <el-option
+                    v-for="item in availableCustomThemes"
+                    :key="item.id"
+                    :label="item.name"
+                    :value="item.id"
+                  />
+                </el-select>
+              </div>
+            </div>
             <div class="theme-block accent-block">
               <div class="accent-header">
                 <div class="row-label">{{$t('accentColor')}}</div>
@@ -544,6 +567,8 @@ import {useUiStore} from "@/store/ui.js";
 import ThemeSelector from "@/components/theme-selector/index.vue";
 import AvatarCropper from "@/components/avatar-cropper/index.vue";
 import {ACCENT_PRESETS, DEFAULT_ACCENT_COLOR, isCustomHexAccent} from "@/utils/theme-color.js";
+import {BUILTIN_THEME_ID, applyActiveTheme} from "@/theme/runtime.js";
+import {setUiTheme} from "@/request/my.js";
 import QRCode from "qrcode";
 import {totpStatus, totpSetup, totpEnable, totpDisable} from "@/request/totp.js";
 import {PUSH_STATE, clearLocalPush, disablePush, enablePush, getPushState, getPushShowEmail, setPushShowEmail} from "@/push/push.js";
@@ -583,6 +608,32 @@ function onCustomAccentInput(event) {
   const val = String(event?.target?.value || '').trim().toUpperCase()
   if (isCustomHexAccent(val)) {
     uiStore.accentColor = val
+  }
+}
+
+const availableCustomThemes = computed(() => {
+  const cfg = settingStore.settings?.themeConfig
+  return Array.isArray(cfg?.themes) ? cfg.themes : []
+})
+
+const showUserThemeSwitcher = computed(() => {
+  const cfg = settingStore.settings?.themeConfig
+  return cfg?.allowUserSwitch !== false && availableCustomThemes.value.length > 0
+})
+
+const selectedCustomTheme = computed({
+  get: () => uiStore.customThemeId || '',
+  set: (val) => {
+    uiStore.customThemeId = val || ''
+  }
+})
+
+async function onUserThemeChange(val) {
+  const nextVal = val || ''
+  uiStore.customThemeId = nextVal
+  await applyActiveTheme({ force: true })
+  if (localStorage.getItem('token')) {
+    setUiTheme(nextVal).catch(() => {})
   }
 }
 const userAvatarUrl = computed(() => {

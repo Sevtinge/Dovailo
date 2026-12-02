@@ -1,16 +1,19 @@
 import {useUserStore} from "@/store/user.js";
 import {useSettingStore} from "@/store/setting.js";
 import {useAccountStore} from "@/store/account.js";
+import {useUiStore} from "@/store/ui.js";
 import {loginUserInfo} from "@/request/my.js";
 import {permsToRouter} from "@/perm/perm.js";
 import router from "@/router";
 import {websiteConfig} from "@/request/setting.js";
 import i18n from "@/i18n/index.js";
+import {applyActiveTheme, BUILTIN_THEME_ID} from "@/theme/runtime.js";
 
 export async function init() {
     const settingStore = useSettingStore();
     const userStore = useUserStore();
     const accountStore = useAccountStore();
+    const uiStore = useUiStore();
 
     const token = localStorage.getItem('token');
     if (!settingStore.lang) {
@@ -39,6 +42,9 @@ export async function init() {
             accountStore.currentAccountId = user.account.accountId;
             accountStore.currentAccount = user.account;
             userStore.user = user;
+            if (typeof user.uiTheme === 'string') {
+                uiStore.customThemeId = user.uiTheme === 'classic' ? BUILTIN_THEME_ID : user.uiTheme;
+            }
 
             const routers = permsToRouter(user.permKeys);
             routers.forEach(routerData => {
@@ -52,4 +58,6 @@ export async function init() {
         settingStore.domainList = setting.domainList;
         document.title = setting.title || 'Dovailo';
     }
+
+    await applyActiveTheme();
 }

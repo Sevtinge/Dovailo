@@ -32,6 +32,25 @@ export default {
 		}
 
 		 if (['/static/','/attachments/'].some(p => url.pathname.startsWith(p))) {
+			 const isThemeAsset = url.pathname.startsWith('/static/themes/');
+			 if (isThemeAsset && req.method === 'GET' && typeof caches !== 'undefined' && caches.default) {
+				 const cacheKey = new Request(url.toString(), { method: 'GET' });
+				 const cached = await caches.default.match(cacheKey);
+				 if (cached) {
+					 return cached;
+				 }
+				 const resp = await r2Service.toObjResp({ env }, url.pathname.substring(1));
+				 if (!resp) {
+					 return new Response('Not Found', { status: 404 });
+				 }
+				 const headers = new Headers(resp.headers);
+				 headers.set('X-Content-Type-Options', 'nosniff');
+				 const finalResp = new Response(resp.body, { status: resp.status, headers });
+				 if (resp.status === 200) {
+					 ctx?.waitUntil?.(caches.default.put(cacheKey, finalResp.clone()));
+				 }
+				 return finalResp;
+			 }
 			 const resp = await r2Service.toObjResp({ env }, url.pathname.substring(1));
 			 return resp || new Response('Not Found', { status: 404 });
 		 }

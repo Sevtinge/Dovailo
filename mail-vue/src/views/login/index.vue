@@ -398,6 +398,7 @@
         </div>
       </div>
     </el-dialog>
+    <ThemeWidgetSlot name="login-extra" />
     <a v-show="settingStore.settings.projectLink" class="github" href="https://github.com/Dovailo/Dovailo" target="_blank" rel="noopener" title="Dovailo on GitHub">
       <Icon icon="mingcute:github-line" width="20" height="20" />
     </a>
@@ -423,6 +424,8 @@ import {permsToRouter} from "@/perm/perm.js";
 import {useI18n} from "vue-i18n";
 import {oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin} from "@/request/ouath.js";
 import {passkeyLoginOptions, passkeyLoginVerify} from "@/request/passkey.js";
+import ThemeWidgetSlot from "@/theme/ThemeWidgetSlot.vue";
+import {applyActiveTheme, BUILTIN_THEME_ID} from "@/theme/runtime.js";
 import {isPasskeySupported, getPasskeyAssertion} from "@/utils/passkey.js";
 import {reloadTurnstileScript} from "@/utils/turnstile-script.js";
 import loading from "@/components/loading/index.vue";
@@ -907,6 +910,10 @@ async function saveToken(token) {
   accountStore.currentAccountId = user.account.accountId;
   accountStore.currentAccount = user.account;
   userStore.user = user;
+  if (typeof user.uiTheme === 'string') {
+    uiStore.customThemeId = user.uiTheme === 'classic' ? BUILTIN_THEME_ID : user.uiTheme;
+    void applyActiveTheme();
+  }
   const routers = permsToRouter(user.permKeys);
   routers.forEach(routerData => {
     router.addRoute('layout', routerData);

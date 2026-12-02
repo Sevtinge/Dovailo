@@ -13,6 +13,7 @@ export const useUiStore = defineStore('ui', {
         dark: false,
         themeMode: '',
         accentColor: 'blue',
+        customThemeId: '',
         darkEmailCompat: false,
         asideCount: {
             email: 0,
@@ -30,6 +31,6 @@ export const useUiStore = defineStore('ui', {
         }
     },
     persist: {
-        pick: ['accountShow','dark','themeMode','accentColor','darkEmailCompat'],
+        pick: ['accountShow','dark','themeMode','accentColor','customThemeId','darkEmailCompat'],
     },
 })

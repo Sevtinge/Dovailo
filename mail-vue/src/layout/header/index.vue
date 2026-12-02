@@ -39,6 +39,7 @@
       @reset="returnToList('all-email')"
     />
     <div class="toolbar">
+      <ThemeWidgetSlot name="header-extra" />
       <el-dropdown
         ref="userDropdownRef"
         trigger="click"
@@ -142,6 +143,7 @@ import allEmailSearch from '@/components/all-email-search/index.vue'
 import {useEmailStore} from '@/store/email.js'
 import {useSendStore} from '@/store/send.js'
 import {cvtR2Url} from "@/utils/convert.js";
+import ThemeWidgetSlot from '@/theme/ThemeWidgetSlot.vue';
 
 const {t} = useI18n();
 const route = useRoute();
@@ -620,7 +622,7 @@ onBeforeUnmount(() => {
     align-items: center;
   }
 
-  .mobile-hide-hamburger {
+  :global(html:not([data-theme-mobile-drawer="true"])) .mobile-hide-hamburger {
     display: none !important;
   }
 

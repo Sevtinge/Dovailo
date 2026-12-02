@@ -1,6 +1,8 @@
 <template>
   <el-config-provider :locale="settingStore.lang === 'zh' ? zhCn : null">
     <router-view />
+    <ThemeWidgetSlot name="app-root" />
+    <ThemeStatusBanner />
   </el-config-provider>
 </template>
 <script setup>
@@ -8,7 +10,10 @@ import { useI18n } from "vue-i18n";
 import { onBeforeUnmount, onMounted, watch } from "vue";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
-import {applyAccentColor, DEFAULT_ACCENT_COLOR} from "@/utils/theme-color.js";
+import {DEFAULT_ACCENT_COLOR} from "@/utils/theme-color.js";
+import {applyActiveTheme, syncThemeAccentCompatibility, themeRuntime} from "@/theme/runtime.js";
+import ThemeWidgetSlot from "@/theme/ThemeWidgetSlot.vue";
+import ThemeStatusBanner from "@/theme/ThemeStatusBanner.vue";
 const settingStore = useSettingStore()
 const uiStore = useUiStore()
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
@@ -44,16 +49,23 @@ onMounted(() => {
   if (uiStore.themeMode === 'auto') {
     applyResolvedDark(darkMediaQuery.matches)
   }
-  applyAccentColor(uiStore.accentColor, uiStore.dark)
+  syncThemeAccentCompatibility(themeRuntime.activeTheme)
   darkMediaQuery.addEventListener('change', handleSystemThemeChange)
 })
 
 watch(
   () => [uiStore.accentColor, uiStore.dark],
-  ([accent, isDark]) => {
-    applyAccentColor(accent || DEFAULT_ACCENT_COLOR, Boolean(isDark))
+  () => {
+    syncThemeAccentCompatibility(themeRuntime.activeTheme)
   },
   { immediate: true }
+)
+
+watch(
+  () => uiStore.customThemeId,
+  () => {
+    void applyActiveTheme()
+  }
 )
 
 onBeforeUnmount(() => {

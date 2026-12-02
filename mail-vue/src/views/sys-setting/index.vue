@@ -114,6 +114,15 @@
                   </el-button>
                 </div>
               </div>
+              <div class="setting-item">
+                <div class="title-item"><span>{{ $t('themeCustomPackages') }}</span></div>
+                <div class="email-title">
+                  <span>{{ activeThemeLabel }}</span>
+                  <el-button class="opt-button" size="small" type="primary" @click="themeManagerShow = true">
+                    <Icon icon="fluent:settings-48-regular" width="18" height="18"/>
+                  </el-button>
+                </div>
+              </div>
               <div class="setting-item personalized">
                 <div><span>{{ $t('loginBackground') }}</span></div>
                 <div>
@@ -1021,6 +1030,7 @@ Authorization: &lt;secret&gt;</pre>
           <el-button type="primary" style="flex: 1" :loading="settingLoading" @click="saveAiConfig">{{ $t('save') }}</el-button>
         </div>
       </el-dialog>
+      <ThemeManagerDialog v-model="themeManagerShow" />
     </el-scrollbar>
   </div>
 </template>
@@ -1042,6 +1052,9 @@ import {getTextWidth} from "@/utils/text.js";
 import {fileToBase64} from "@/utils/file-utils.js"
 import {useI18n} from 'vue-i18n';
 import axios from "axios";
+import ThemeManagerDialog from "@/components/theme-manager/index.vue";
+
+const themeManagerShow = ref(false);
 
 defineOptions({
   name: 'sys-setting'
@@ -1095,6 +1108,13 @@ const showResendList = ref(false)
 const settingStore = useSettingStore();
 const uiStore = useUiStore();
 const {settings: setting} = storeToRefs(settingStore);
+const activeThemeLabel = computed(() => {
+  const cfg = setting.value?.themeConfig;
+  const activeId = cfg?.activeThemeId;
+  if (!activeId) return t('themeBuiltinName');
+  const hit = (cfg?.themes || []).find(item => item.id === activeId);
+  return hit?.name || activeId;
+});
 const editTitle = ref('')
 const settingLoading = ref(false)
 const clearS3Loading = ref(false)

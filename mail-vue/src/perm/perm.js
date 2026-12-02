@@ -1,4 +1,12 @@
 import {useUserStore} from "@/store/user.js";
+import {createThemedRouteView} from "@/theme/createThemedRouteView.js";
+
+const ThemedSend = createThemedRouteView('send', () => import('@/views/send/index.vue'), {
+    componentName: 'send'
+});
+const ThemedDraft = createThemedRouteView('draft', () => import('@/views/draft/index.vue'), {
+    componentName: 'draft'
+});
 
 export default {
     mounted(el, binding) {
@@ -41,7 +49,7 @@ const routers = {
         {
             path: '/sent',
             name: 'send',
-            component: () => import('@/views/send/index.vue'),
+            component: ThemedSend,
             meta: {
                 title: 'sent',
                 name: 'send',
@@ -51,7 +59,7 @@ const routers = {
         {
             path: '/drafts',
             name: 'draft',
-            component: () => import('@/views/draft/index.vue'),
+            component: ThemedDraft,
             meta: {
                 title: 'drafts',
                 name: 'draft',

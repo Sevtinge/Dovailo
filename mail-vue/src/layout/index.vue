@@ -7,16 +7,16 @@
     <el-aside
         class="aside"
         :class="uiStore.asideShow ? 'aside-show' : 'el-aside-hide'">
-      <Aside />
+      <ThemeViewSlot name="aside" :fallback="Aside" :protect-admin="true" />
     </el-aside>
     <el-container class="main-container">
       <el-main class="layout-main">
         <el-header class="layout-header">
-            <Header />
+            <ThemeViewSlot name="header" :fallback="Header" :protect-admin="true" />
         </el-header>
-        <MobileSubnav />
+        <ThemeViewSlot name="mobile-subnav" :fallback="MobileSubnav" />
         <Main />
-        <MobileTabbar />
+        <ThemeViewSlot name="mobile-tabbar" :fallback="MobileTabbar" />
       </el-main>
     </el-container>
   </el-container>
@@ -27,6 +27,7 @@
 import Aside from '@/layout/aside/index.vue'
 import Header from '@/layout/header/index.vue'
 import Main from '@/layout/main/index.vue'
+import ThemeViewSlot from '@/theme/ThemeViewSlot.vue'
 import MobileSubnav from '@/layout/mobile-subnav/index.vue'
 import MobileTabbar from '@/layout/mobile-tabbar/index.vue'
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
@@ -176,11 +177,11 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 767px) {
-  .aside,
-  .aside-show,
-  .el-aside-hide,
-  .overlay-show,
-  .overlay-hide {
+  :global(html:not([data-theme-mobile-drawer="true"])) .aside,
+  :global(html:not([data-theme-mobile-drawer="true"])) .aside-show,
+  :global(html:not([data-theme-mobile-drawer="true"])) .el-aside-hide,
+  :global(html:not([data-theme-mobile-drawer="true"])) .overlay-show,
+  :global(html:not([data-theme-mobile-drawer="true"])) .overlay-hide {
     display: none !important;
   }
 }
