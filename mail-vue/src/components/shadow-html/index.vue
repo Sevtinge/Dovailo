@@ -88,12 +88,33 @@ const DARK_THEME_CSS = `
   }
 `
 
+const FORCE_WHITE_CSS = `
+  :host {
+    color-scheme: light;
+    color: #13181D;
+  }
+
+  a {
+    color: #0E70DF;
+  }
+
+  .shadow-content {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #13181D;
+  }
+`
+
 const props = defineProps({
   html: {
     type: String,
     required: true
   },
   dark: {
+    type: Boolean,
+    default: false
+  },
+  forceWhite: {
     type: Boolean,
     default: false
   }
@@ -107,7 +128,10 @@ function updateContent() {
   if (!shadowRoot) return
 
   const style = document.createElement('style')
-  style.textContent = BASE_HOST_CSS + (props.dark ? DARK_THEME_CSS : LIGHT_THEME_CSS)
+  const themeCss = props.forceWhite
+    ? FORCE_WHITE_CSS
+    : (props.dark ? DARK_THEME_CSS : LIGHT_THEME_CSS)
+  style.textContent = BASE_HOST_CSS + themeCss
 
   const content = document.createElement('div')
   content.className = 'shadow-content'
@@ -125,6 +149,12 @@ function updateContent() {
   if (bodyText && !content.style.color) {
     content.style.color = bodyText
   }
+  if (props.forceWhite) {
+    content.style.setProperty('background-color', '#FFFFFF', 'important')
+    if (content.style.backgroundImage && !content.style.backgroundImage.includes('url(')) {
+      content.style.setProperty('background-image', 'none', 'important')
+    }
+  }
 
   for (const node of doc.head.querySelectorAll('style')) {
     content.appendChild(document.importNode(node, true))
@@ -137,7 +167,7 @@ function updateContent() {
 
   shadowRoot.replaceChildren(style, content)
 
-  if (props.dark) {
+  if (props.dark && !props.forceWhite) {
     applyDarkModeToShadowContent(content)
   }
 }
@@ -169,7 +199,7 @@ onMounted(() => {
   autoScale()
 })
 
-watch(() => [props.html, props.dark], () => {
+watch(() => [props.html, props.dark, props.forceWhite], () => {
   updateContent()
   autoScale()
 })

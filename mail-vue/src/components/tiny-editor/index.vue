@@ -54,7 +54,7 @@ watch(() => props.defValue, (newValue) => {
   }
 });
 
-watch(() => [uiStore.dark, settingStore.lang, themeRuntime.revisionKey], () => {
+watch(() => [uiStore.dark, uiStore.accentColor, settingStore.lang, themeRuntime.revisionKey], () => {
   destroyEditor();
   initEditor();
 });
@@ -99,13 +99,20 @@ function initEditor() {
     content_css: `/tinymce/css/index.css,${uiStore.dark ? 'dark' : 'default'}`,
     content_style: (() => {
       const cs = getComputedStyle(document.documentElement);
-      const bg = cs.getPropertyValue('--el-bg-color').trim() || (uiStore.dark ? '#141414' : '#FFFFFF');
-      const ink = cs.getPropertyValue('--el-text-color-primary').trim() || (uiStore.dark ? '#EDEDEE' : '#0F172A');
+      const wiseBg = cs.getPropertyValue('--wise-canvas').trim();
+      const wiseInk = cs.getPropertyValue('--wise-ink').trim();
+      const bg = wiseBg || cs.getPropertyValue('--el-bg-color').trim() || (uiStore.dark ? '#141414' : '#FFFFFF');
+      const ink = wiseInk || cs.getPropertyValue('--el-text-color-primary').trim() || (uiStore.dark ? '#EDEDEE' : '#0F172A');
       const hasCustom = Boolean(themeRuntime.activeTheme);
       return `:root {
          --scrollbar-track-color: ${hasCustom ? bg : (uiStore.dark ? '#141414' : '#FFFFFF')};
          --scrollbar-thumb-color: ${uiStore.dark ? '#636466' : '#A8ABB2'};
-      }${hasCustom ? ` body { background: ${bg} !important; color: ${ink} !important; }` : ''}`;
+      }
+      html, body {
+         background: ${bg} !important;
+         background-color: ${bg} !important;
+         color: ${ink} !important;
+      }`;
     })(),
     plugins: 'link image advlist lists  emoticons fullscreen  table preview code',
     toolbar: 'bold emoticons forecolor backcolor italic fontsize | alignleft aligncenter alignright alignjustify | outdent indent |  bullist numlist | link image  | table code preview fullscreen',

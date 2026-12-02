@@ -43,7 +43,7 @@
     </div>
 
     <slot name="banner"></slot>
-    <div ref="scroll" class="scroll">
+    <div ref="scroll" class="scroll" :class="{ 'is-scrolled': isScrolled }">
       <PullRefresh :on-refresh="pullRefresh" :get-scroll-top="() => scrollTop">
       <UseVirtualList ref="scrollbarRef"
                         @scroll="onScroll"
@@ -359,6 +359,7 @@ const isIndeterminate = ref(false);
 const scroll = ref(null)
 const firstLoad = ref(true)
 let scrollTop = 0
+const isScrolled = ref(false)
 const latestEmail = ref(null)
 const scrollbarRef = ref(null)
 // iPad can report a Mac platform when requesting desktop websites.
@@ -432,6 +433,7 @@ window.onresize = () => {
 
 function onScroll(e) {
   scrollTop = e.target.scrollTop;
+  isScrolled.value = scrollTop > 2;
 }
 
 const { arrivedState } = useScroll(scrollbarRef, {
@@ -1087,6 +1089,8 @@ async function pullRefresh() {
 }
 
 function refreshList() {
+  scrollTop = 0;
+  isScrolled.value = false;
   checkAll.value = false;
   isIndeterminate.value = false;
   getEmailList(true);
@@ -1144,10 +1148,29 @@ function renderHighlight(value) {
 }
 
 .scroll {
+  position: relative;
   margin: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--el-border-color-lighter);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 6;
+    transition: opacity 160ms ease;
+  }
+
+  &.is-scrolled::before {
+    opacity: 1;
+  }
 
   .virtual {
     will-change: scroll-position;

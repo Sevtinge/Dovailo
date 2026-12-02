@@ -2265,6 +2265,10 @@ function editSetting(settingForm, refreshStatus = true) {
   }
 }
 
+:deep(.theme-manager-dialog.el-dialog) {
+  width: min(860px, calc(100vw - 32px)) !important;
+}
+
 :deep(.resend-table .el-dialog__header) {
   padding-bottom: 5px;
 }

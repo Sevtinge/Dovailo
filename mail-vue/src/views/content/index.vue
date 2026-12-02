@@ -132,7 +132,7 @@
             </div>
           </div>
           <el-scrollbar class="htm-scrollbar" :class="!email.attList?.length ? 'bottom-distance' : ''">
-            <ShadowHtml class="shadow-html" :class="{ 'is-light-compat': emailLightCompat }" :html="formatImage(email.content)" :dark="emailDarkMode" v-if="email.content" />
+            <ShadowHtml class="shadow-html" :class="{ 'is-light-compat': emailLightCompat }" :html="formatImage(email.content)" :dark="emailDarkMode" :force-white="emailLightCompat" v-if="email.content" />
             <pre v-else class="email-text" :class="{ 'is-light-compat': emailLightCompat }">{{email.text}}</pre>
           </el-scrollbar>
           <div class="att" v-if="email.attList?.length > 0">
@@ -439,7 +439,7 @@ function changeStar() {
 }
 
 const emailDarkMode = computed(() => uiStore.dark && !uiStore.darkEmailCompat)
-const emailLightCompat = computed(() => uiStore.dark && uiStore.darkEmailCompat)
+const emailLightCompat = computed(() => Boolean(uiStore.darkEmailCompat))
 
 const aiLangOptions = [
   { code: 'zh-CN', label: '简体中文' },
@@ -924,7 +924,8 @@ const handleDelete = () => {
 }
 
 .shadow-html.is-light-compat {
-  background: #FFFFFF;
+  background: #FFFFFF !important;
+  color: #13181D !important;
   border-radius: 8px;
   padding: 12px;
   border: 1px solid var(--light-border-color);
@@ -937,8 +938,8 @@ const handleDelete = () => {
   margin: 0;
 
   &.is-light-compat {
-    background: #FFFFFF;
-    color: #13181D;
+    background: #FFFFFF !important;
+    color: #13181D !important;
     border-radius: 8px;
     padding: 14px;
     border: 1px solid var(--light-border-color);

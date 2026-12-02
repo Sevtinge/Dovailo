@@ -3,9 +3,10 @@
     :model-value="modelValue"
     @update:model-value="$emit('update:modelValue', $event)"
     :title="$t('themeManagerTitle')"
-    width="860px"
+    width="min(860px, calc(100vw - 32px))"
     class="theme-manager-dialog"
     align-center
+    append-to-body
     :close-on-click-modal="false"
     @open="loadThemes"
   >
@@ -632,7 +633,13 @@ function formatSize(bytes) {
 .tm-toolbar-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
+  max-width: 100%;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 
 .tm-hidden-input {
@@ -906,5 +913,9 @@ function formatSize(bytes) {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 </style>
