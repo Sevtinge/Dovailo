@@ -14,6 +14,7 @@ import aiService from '../service/ai-service';
 import webhookService from '../service/webhook-service';
 import { notifyMailWs } from '../websocket/notify';
 import { notifyMailPush } from '../push/notify';
+import { extractRawHeaders } from '../utils/eml-utils';
 
 export async function email(message, env, ctx) {
 
@@ -45,16 +46,9 @@ export async function email(message, env, ctx) {
 			return;
 		}
 
-		const reader = message.raw.getReader();
-		let content = '';
-
-		while (true) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			content += new TextDecoder().decode(value);
-		}
-
-		const email = await PostalMime.parse(content);
+		const rawBuffer = await new Response(message.raw).arrayBuffer();
+		const rawHeaders = extractRawHeaders(rawBuffer);
+		const email = await PostalMime.parse(rawBuffer);
 
 
 		const blockFlag = checkBlock(blackSubject, blackContent, blackFrom, email);
@@ -125,6 +119,7 @@ export async function email(message, env, ctx) {
 			inReplyTo: email.inReplyTo,
 			relation: email.references,
 			messageId: email.messageId,
+			rawHeaders,
 			userId: account ? account.userId : 0,
 			accountId: account ? account.accountId : 0,
 			isDel: isDel.DELETE,

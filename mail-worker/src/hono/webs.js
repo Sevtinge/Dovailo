@@ -24,4 +24,5 @@ import '../api/push-api'
 import '../api/passkey-api'
 import '../api/totp-api'
 import '../api/mcp-api'
+import '../api/avatar-api'
 export default app;

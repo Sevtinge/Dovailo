@@ -36,6 +36,11 @@ export default defineConfig(({mode}) => {
             VitePWA({
                 injectRegister: 'script-defer',
                 manifest: {
+                    id: '/',
+                    start_url: '/',
+                    scope: '/',
+                    display: 'standalone',
+                    orientation: 'any',
                     name: pwaName,
                     short_name: pwaName,
                     background_color: '#FFFFFF',

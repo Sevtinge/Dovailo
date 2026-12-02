@@ -1,134 +1,122 @@
-<p align="center">
-    <img src="doc/demo/logo.png" width="96px" alt="Dovailo" />
-    <h1 align="center">Dovailo</h1>
-    <p align="center"><strong>伝書鳩のように軽やかに、クラウドのように俊敏に —— Cloudflare で動くオールインワン Serverless メールプラットフォーム</strong></p>
-    <p align="center">
-        <a href="https://www.cloudflare.com/" target="_blank">
-            <img src="https://img.shields.io/badge/Cloudflare-F38020?labelColor=F38020&amp;color=F38020&amp;logo=cloudflare&amp;logoColor=white" alt="Cloudflare" />
-        </a>
-        <a href="https://github.com/Dovailo/Dovailo/releases" target="_blank">
-            <img src="https://img.shields.io/github/v/release/Dovailo/Dovailo?logo=github&amp;logoColor=white" alt="Releases" />
-        </a>
-        <a href="https://github.com/Dovailo/Dovailo/stargazers" target="_blank">
-            <img src="https://img.shields.io/github/stars/Dovailo/Dovailo?logo=github&amp;color=2563EB" alt="Stars" />
-        </a>
-        <a href="https://github.com/Dovailo/Dovailo/blob/main/LICENSE" target="_blank">
-            <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" />
-        </a>
-    </p>
-    <p align="center">
-        <a href="README.md">简体中文</a> | <a href="README-en.md">English</a> | 日本語
-    </p>
-    <p align="center">
-        <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Dovailo/Dovailo" target="_blank">
-            <img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" />
-        </a>
-    </p>
-</p>
+<div align="center">
+  <img src="doc/demo/logo.png" width="88" alt="Dovailo" />
+  <h1>Dovailo</h1>
+  <p><strong>伝書鳩のように軽やかに、クラウドのように俊敏に —— Cloudflare で動くオールインワン Serverless メールプラットフォーム</strong></p>
+  <p>
+    <a href="https://www.cloudflare.com/" target="_blank">
+      <img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers" />
+    </a>
+    <a href="https://github.com/Dovailo/Dovailo/releases" target="_blank">
+      <img src="https://img.shields.io/github/v/release/Dovailo/Dovailo?logo=github&logoColor=white" alt="Releases" />
+    </a>
+    <a href="https://github.com/Dovailo/Dovailo/stargazers" target="_blank">
+      <img src="https://img.shields.io/github/stars/Dovailo/Dovailo?logo=github&color=2563EB" alt="Stars" />
+    </a>
+    <a href="https://github.com/Dovailo/Dovailo/blob/main/LICENSE" target="_blank">
+      <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" />
+    </a>
+  </p>
+  <p>
+    <a href="README.md">简体中文</a> · <a href="README-en.md">English</a> · 日本語
+  </p>
+  <p>
+    <a href="#主な機能">主な機能</a> ·
+    <a href="#クイックスタート">クイックスタート</a> ·
+    <a href="#ai--mcp-連携">AI & MCP</a> ·
+    <a href="#ローカル開発">ローカル開発</a> ·
+    <a href="doc/MIGRATION.md">移行ガイド</a>
+  </p>
+  <p>
+    <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Dovailo/Dovailo" target="_blank">
+      <img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" />
+    </a>
+  </p>
+</div>
 
-## 概要
+---
 
-**Dovailo** は **Dove（伝書鳩）** と **Mail（メール）** を組み合わせた名前です。大切な一通一通のメッセージが、伝書鳩のように軽やかで確実にクラウドを越えて届く体験を目指しています。
-
-独自ドメインが 1 つあれば、大手メールサービスのように複数のメールアドレスを自由に作成・管理できます。**Cloudflare Workers** エコシステム上で動作するため、専用サーバーを用意することなく低コストで自分だけのモダンなメールサービスを構築できます。
+**Dovailo** は **Dove（伝書鳩）** と **Mail（メール）** を組み合わせた名前です。独自ドメイン 1 つで、サーバー管理不要のモダンなマルチメールボックス環境を Cloudflare Workers・D1・KV・R2・Durable Objects・Workers AI 上に構築できます。
 
 ## スクリーンショット
 
-| ![](/doc/demo/en/demo.jpg)  | ![](/doc/demo/en/demo1.jpg) |
-|-----------------------------|-----------------------------|
+### デスクトップ
+
+| ![](/doc/demo/en/demo.jpg) | ![](/doc/demo/en/demo1.jpg) |
+| :---: | :---: |
 | ![](/doc/demo/en/demo2.jpg) | ![](/doc/demo/en/demo3.jpg) |
+
+### モバイル & Web アプリ
+
+| <img src="doc/demo/webapp-inbox-dark.png" width="200" alt="Web アプリ ダーク受信トレイ" /> | <img src="doc/demo/webapp-inbox-light.png" width="200" alt="Web アプリ ライト複数選択" /> | <img src="doc/demo/webapp-security.png" width="200" alt="プロフィールとセキュリティ設定" /> | <img src="doc/demo/webapp-theme.png" width="200" alt="テーマとカスタムアクセントカラー" /> |
+| :---: | :---: | :---: | :---: |
+| ダーク受信トレイ · 円形ブランドアイコン＆リキッドガラス | ライトモード · アバター反転複数選択＆プル更新 | プロフィール · 統合セキュリティ＆MCP | テーマ · 8 種プリセット＆カスタムテーマ色 |
 
 ## 主な機能
 
-- **🕊️ Serverless・低コスト**: Cloudflare Workers 上でネイティブに動作し、サーバー管理不要。GitHub Actions による自動デプロイにも対応。
-- **⚡ リアルタイム受信＆未読バッジ**: Durable Objects WebSocket により新着メールを即時反映し、受信トレイと各メールボックスの未読件数を表示。
-- **📱 レスポンシブ UI＆Web App 通知**: デスクトップとモバイルに最適化され、PWA および iOS ホーム画面 Web アプリへの新着メールプッシュ通知に対応。
-- **📧 柔軟なメール送信**: Cloudflare Email と Resend を統合し、マルチドメイン・マルチアドレスおよび一括送信をサポート。
-- **📦 R2 添付ファイル対応**: Cloudflare R2 オブジェクトストレージを利用し、添付ファイルを安全に送受信・保存。
-- **🤖 AI 認証コード認識**: Cloudflare Workers AI でメール内の認証コードを自動抽出し、通知にも分かりやすく表示。
-- **🔔 マルチチャネル転送**: 受信メールを Telegram ボットや外部メールプロバイダーへ自動転送可能。
-- **🔑 パスキーによるパスワードレスログイン**: Cloudflare Workers ネイティブ WebCrypto（ES256 / RS256）による WebAuthn パスキーに対応し、Touch ID・Face ID・Windows Hello などでワンタップログイン可能。
-- **🧠 AI MCP サーバー内蔵**: 標準 Streamable HTTP MCP エンドポイント（`/api/mcp`）を搭載。個人用トークンを発行し、Cursor・Claude・Antigravity などの AI クライアントからメール閲覧・認証コード取得・送信が可能。
-- **🛡️ 管理者コンソール＆RBAC**: ロールベースの権限管理により、ユーザー・全メール・招待コード・リソース上限を一元管理。
-- **📡 オープン API**: API 経由でのユーザー一括作成や複数条件でのメール検索に対応。
-- **📈 データ可視化**: ECharts ダッシュボードでシステム指標やユーザー・メール数の推移をグラフ表示。
-- **🎨 パーソナライズ＆セキュリティ**: サイトタイトル、ログイン画面 UI（レイアウト・背景アニメーション・カードスタイル・キャッチコピー）、背景・透明度、自動圧縮アイコンアップロード、ライト／ダーク／自動（システム連動）テーマを自由にカスタマイズ可能。Turnstile CAPTCHA による不正登録対策を搭載。
+### 1. モダンなメール体験・モバイル Web アプリ・高速化
+- **マルチドメイン＆マルチアドレス**：複数ドメインに対応し、Cloudflare Email / Resend で柔軟に送受信・一括送信が可能。
+- **リアルタイム受信＆プッシュ通知**：Durable Objects WebSocket による即時反映とメールボックス別未読バッジ、PWA・iOS ホーム画面 Web アプリ通知に対応。
+- **ネイティブ品質のモバイル＆PWA 体験**：iOS セーフエリア対応、**iOS リキッドガラス風フローティング下部タブバー**、全リストの**プルダウン更新**（モバイル更新ボタン廃止・無点滅サイレント更新）を搭載。
+- **Gmail 風円形アバター＆3D 反転複数選択**：Worker エッジキャッシュによるブランドアイコン取得（透過・円形ソース優先）＋フロントエンドピクセル解析による比例円形スケーリングと 12 色イニシャルフォールバックに対応し、アバタータップで一括選択が可能。
+- **原文表示＆`.eml` ダウンロード**：RFC 5322 原文・ヘッダー表示、**SPF / DKIM / DMARC** 認証バッジ解析、および R2 / S3 / KV 添付ファイル込みの `.eml` エクスポートに対応。
+- **高速ゼロ DOM 一覧エンジン**：シングルパス早期終了のゼロ DOM 抜粋スキャナと D1 必要列プロジェクションにより Worker CPU 消費を抑え、一覧読み込みを大幅に高速化。
+- **カスタムテーマ色＆ダークモード**：ライト／ダーク／システム連動・メール本文ダーク互換に加え、**8 種のプリセット＋カスタムカラーピッカー**（初回描画フリッカー防止）を搭載。
+- **ゴミ箱＆添付ファイル管理**：削除メールはゴミ箱へ移動（復元・完全削除・7 日間自動削除）、添付ファイルは R2 / S3 に保存（R2 未有効時は KV へ自動フォールバック）。
 
-## 技術スタック
+### 2. AI スマート機能
+- **長文メール要約＆多言語翻訳**：詳細画面からオンデマンドで要約・翻訳でき、通常受信時の推論コストを消費しません。
+- **非 AI 外国語自動検出**：クライアント側のみで軽量に言語を判定し、UI 言語と異なる場合のみワンクリック翻訳バナーを表示。
+- **認証コード自動抽出**：受信メールから認証コードを抽出し、一覧・プッシュ通知・MCP レスポンスに分かりやすく表示。
+- **Workers AI 優先＋サードパーティ API フォールバック**：Cloudflare Workers AI を優先しつつ、OpenAI 互換 API（OpenAI / DeepSeek / OpenRouter 等）への自動フォールバック・単独指定・接続テストに対応。
 
-| カテゴリ | 採用技術 |
-| --- | --- |
-| プラットフォーム | [Cloudflare Workers](https://developers.cloudflare.com/workers/) & Durable Objects |
-| バックエンド | [Hono](https://hono.dev/) |
-| ORM | [Drizzle ORM](https://orm.drizzle.team/) |
-| フロントエンド | [Vue 3](https://vuejs.org/) & [Element Plus](https://element-plus.org/) |
-| メール送信 | [Cloudflare Email](https://developers.cloudflare.com/email-service/) / [Resend](https://resend.com/) |
-| ストレージ＆キャッシュ | [Cloudflare D1](https://developers.cloudflare.com/d1/) · [Cloudflare KV](https://developers.cloudflare.com/kv/) · [Cloudflare R2](https://developers.cloudflare.com/r2/) |
-| AI | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) |
+### 3. 内蔵 MCP サーバー（24 ツール）
+- **標準 Streamable HTTP（`/api/mcp`）**：メール検索・閲覧（管理者グローバル検索含む）、送信・返信・削除、アカウント／ユーザー／設定参照、統計分析まで網羅。
+- **二層権限制御**：個人トークンの「読み取り専用 / 読み書き」スコープとユーザー RBAC 権限を組み合わせ、`tools/list` と `tools/call` の双方で厳格に制御。
+- **オプトイン監査ログ**：デフォルト無効で DB 容量を消費せず、有効化時はツール名・ステータス絞り込みと **7 日間自動削除** に対応。
 
-## プロジェクト構成
+### 4. セキュリティ・転送・管理機能
+- **統合セキュリティ＆モダン認証**：パスワード・WebAuthn **パスキー**・**TOTP 2FA** を 1 つのセキュリティ設定に集約し、OAuth（GitHub / Google / Linux.do）および Cloudflare Turnstile に対応。
+- **マルチチャネル転送**：Telegram ボット・外部メール・署名付き Webhook（リトライ対応）への自動転送。
+- **管理コンソール＆オープン API**：RBAC 権限・クォータ、全メール検索、招待コード、ECharts ダッシュボード、ログイン画面カスタマイズ、REST API を完備。
 
-```text
-Dovailo
-├── mail-worker                    # Cloudflare Worker バックエンド
-│   ├── src
-│   │   ├── api                    # API エンドポイント
-│   │   ├── const                  # 定数定義
-│   │   ├── dao                    # データアクセス層
-│   │   ├── email                  # 受信メール処理
-│   │   ├── entity                 # データベースエンティティ
-│   │   ├── error                  # カスタム例外
-│   │   ├── hono                   # Web フレームワーク・ミドルウェア・例外処理
-│   │   ├── i18n                   # 国際化
-│   │   ├── init                   # DB・キャッシュ初期化
-│   │   ├── model                  # レスポンスモデル
-│   │   ├── push                   # Web Push / iOS プッシュ通知
-│   │   ├── security               # 認証・認可
-│   │   ├── service                # ビジネスロジック層
-│   │   ├── template               # メッセージテンプレート
-│   │   ├── utils                  # ユーティリティ関数
-│   │   ├── websocket              # Durable Objects WebSocket ハブ
-│   │   └── index.js               # エントリーポイント
-│   ├── package.json               # 依存パッケージ
-│   └── wrangler.toml              # Cloudflare Worker 設定
-│
-├── mail-vue                       # Vue 3 フロントエンド
-│   ├── public                     # 静的ファイル・PWA アイコン・Push Service Worker
-│   ├── src
-│   │   ├── axios                  # Axios 設定
-│   │   ├── components             # 共通コンポーネント
-│   │   ├── echarts                # ECharts 設定
-│   │   ├── i18n                   # 国際化
-│   │   ├── init                   # 起動時初期化
-│   │   ├── layout                 # メインレイアウト
-│   │   ├── perm                   # 権限制御
-│   │   ├── push                   # ブラウザ / Web App 通知購読
-│   │   ├── request                # API リクエスト層
-│   │   ├── router                 # ルーティング設定
-│   │   ├── store                  # Pinia 状態管理
-│   │   ├── utils                  # ユーティリティ
-│   │   ├── views                  # ページコンポーネント
-│   │   ├── websocket              # WebSocket クライアント
-│   │   ├── App.vue                # ルートコンポーネント
-│   │   ├── main.js                # エントリーポイント
-│   │   └── style.css              # グローバルスタイル
-│   ├── package.json               # 依存パッケージ
-│   └── .env.release               # リリース環境設定
-```
+---
 
 ## クイックスタート
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Dovailo/Dovailo)
+### 方法 1：Cloudflare Workers へワンクリックデプロイ（推奨）
 
-ボタンをクリックするだけで、Cloudflare がリポジトリを自動 Fork し、**D1 と KV を自動作成・バインド**します。デプロイ後、Worker の環境変数に `domain`・`admin`・`jwt_secret` を設定し、`https://<ドメイン>/api/init/<jwt_secret>` へアクセスすれば初期化完了です。
+1. 上部の **Deploy to Cloudflare** ボタンをクリックすると、リポジトリの Fork と **D1 / KV の自動作成・バインド** が完了します。
+2. Worker の **Settings → Variables and Secrets** に以下を設定します：
 
-> リポジトリを Fork し、GitHub Actions に基本の Cloudflare Secrets（`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`DOMAIN`、`ADMIN`、`JWT_SECRET`）を設定するだけで、[`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml) が KV・D1・R2（未有効化時は自動で KV フォールバック）を自動作成・バインドし、DB 初期化まで一括完了します。
->
-> 既存の `cloud-mail` から移行する場合は、**[移行ガイド（doc/MIGRATION.md）](doc/MIGRATION.md)** を参照してください。
+| 変数名 | 必須 | 説明 | 例 |
+| --- | :---: | --- | --- |
+| `domain` | はい | メールドメイン一覧（JSON 配列） | `["example.com","mail.example.org"]` |
+| `admin` | はい | 管理者メールアドレス | `admin@example.com` |
+| `jwt_secret` | はい | JWT 署名用シークレット（任意のランダム文字列） | `your-random-secret-key` |
+| `ai_model` | いいえ | デフォルト Workers AI モデル | `@cf/meta/llama-3.1-8b-instruct-fast` |
+| `analysis_cache` | いいえ | 統計データの KV キャッシュ有効化 | `false` |
 
-## AI MCP 連携
+3. Cloudflare の **Email Routing** を有効化し、Catch-All ルートを本 Worker に設定します。
+4. `https://<ドメイン>/api/init/<jwt_secret>` にアクセスし、`success` が返れば初期化完了です。
 
-ログイン後、**個人設定 → AI MCP** から個人用トークンを作成し、以下の JSON を Cursor・Claude Desktop・Antigravity などの Streamable HTTP 対応 MCP クライアントに貼り付けて利用できます：
+### 方法 2：GitHub Actions デプロイ
+
+1. リポジトリを Fork し、Secrets に `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`DOMAIN`、`ADMIN`、`JWT_SECRET` を設定します。
+2. [`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml) を手動実行すると、KV・D1・R2（未有効時は自動で KV フォールバック）の作成・バインドと DB 初期化まで自動完了します。
+
+> 既存の `cloud-mail` からの移行は **[移行ガイド（doc/MIGRATION.md）](doc/MIGRATION.md)** を参照してください。
+
+---
+
+## AI & MCP 連携
+
+### AI プロバイダー設定
+
+**システム設定 → AI 機能** から Workers AI のバインド状態を確認できるほか、OpenAI 互換の **Base URL**・**API Key**・**モデル名** を設定して「自動フォールバック」または「サードパーティ API のみ」に切り替え、**接続テスト** を実行できます。
+
+### MCP クライアント接続
+
+**個人設定 → AI MCP** からトークン（読み取り専用／読み書き）を発行し、Cursor・Claude Desktop・Antigravity などに貼り付けます：
 
 ```json
 {
@@ -143,12 +131,73 @@ Dovailo
 }
 ```
 
-提供ツール：`list_mailboxes`、`create_mailbox`、`list_emails`、`get_email`、`get_latest_verification_code`、`mark_email_read`、`delete_email`、`send_email`。
+| カテゴリ | 提供ツール | 権限 |
+| --- | --- | --- |
+| **メール検索・閲覧** | `list_mailboxes` `list_emails` `get_email` `get_latest_verification_code` | 本人（読み取り専用可） |
+| **管理者グローバル検索** | `admin_search_emails` `admin_get_email` | `all-email:query`（読み取り専用可） |
+| **送信・返信・削除** | `send_email` `reply_email` `mark_email_read` `star_email` `delete_email` `restore_email` `permanent_delete_email` `admin_delete_email` | 読み書き＋RBAC 権限 |
+| **アカウント・管理参照** | `create_mailbox` `delete_mailbox` `get_my_profile` `admin_list_users` `admin_get_user_mailboxes` `admin_list_roles` `admin_list_reg_keys` `admin_get_settings` | スコープ＋RBAC 権限 |
+| **メール統計分析** | `get_mailbox_stats` `admin_get_analytics` | 本人 / `analysis:query`（読み取り専用可） |
 
-## ライセンス
+---
 
-このプロジェクトは [MIT](LICENSE) ライセンスの下で公開されています。
+## 技術スタック＆ローカル開発
 
-## フィードバック
+| レイヤー | 採用技術 |
+| --- | --- |
+| ランタイム＆リアルタイム | Cloudflare Workers · Durable Objects · Cron Triggers |
+| バックエンド＆ストレージ | Hono · Drizzle ORM · Cloudflare D1 · KV · R2 / S3 |
+| フロントエンド | Vue 3 · Element Plus · Pinia · Vue Router · ECharts · PWA |
+| メール＆AI | Cloudflare Email · Resend · Workers AI / OpenAI 互換 API |
 
-バグ報告や機能要望は [GitHub Issues](https://github.com/Dovailo/Dovailo/issues) よりお気軽にご連絡ください。
+### ローカル開発
+
+```bash
+# 1. フロントエンド開発サーバー（mail-vue）
+pnpm --dir mail-vue install
+pnpm --dir mail-vue dev
+
+# 2. Worker ローカル起動（mail-worker）
+pnpm --dir mail-worker install
+pnpm --dir mail-worker dev
+
+# 3. 本番用フロントエンドビルド（mail-worker/dist へ出力）
+pnpm --dir mail-vue build
+```
+
+<details>
+<summary>プロジェクト構成</summary>
+
+```text
+Dovailo
+├── wrangler.toml              # ルート Cloudflare Worker デプロイ設定
+├── doc/                       # 移行ガイド・デモ画像
+├── mail-worker/               # Cloudflare Worker バックエンド（Hono + Drizzle）
+│   └── src/
+│       ├── api/               # REST & MCP エンドポイント
+│       ├── dao/               # 統計クエリ層
+│       ├── email/             # 受信メール解析＆転送処理
+│       ├── entity/            # D1 スキーマ定義
+│       ├── init/              # DB 初期化・マイグレーション
+│       ├── push/              # Web Push / iOS 通知
+│       ├── security/          # JWT・RBAC 認可
+│       ├── service/           # コアサービス（メール・AI・MCP・アバタープロキシ・Passkey・TOTP）
+│       └── websocket/         # Durable Objects リアルタイムハブ
+└── mail-vue/                  # Vue 3 + Vite フロントエンド
+    ├── public/                # PWA アイコン・Service Worker
+    └── src/
+        ├── components/        # プル更新・円形アバター・エディタ・ShadowHTML
+        ├── layout/            # サイドバー・リキッドガラス下部バー・作成モーダル
+        ├── views/             # 受信トレイ・詳細（原文/EML）・ゴミ箱・設定・管理画面
+        ├── request/           # API クライアント
+        ├── store/             # Pinia ストア
+        └── utils/             # テーマ色・アバター形状解析・言語判定・WebAuthn
+```
+
+</details>
+
+---
+
+## ライセンス＆フィードバック
+
+本プロジェクトは [MIT](LICENSE) ライセンスで公開されています。ご要望や不具合報告は [GitHub Issues](https://github.com/Dovailo/Dovailo/issues) までお寄せください。

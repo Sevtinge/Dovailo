@@ -1,6 +1,6 @@
 <template>
   <div class="email-container">
-    <div class="header-actions">
+    <div class="header-actions" :class="{ 'is-selecting': checkedEmailCount > 0 }">
       <el-checkbox
           v-model="checkAll"
           :indeterminate="isIndeterminate"
@@ -9,14 +9,26 @@
       >
       </el-checkbox>
       <div class="header-left" :style="'padding-left:' + actionLeft">
-
-        <Icon class="icon reload" icon="ion:reload" width="18" height="18" @click="refresh"/>
+        <button
+            v-if="checkedEmailCount > 0"
+            type="button"
+            class="selection-pill"
+            @click="clearSelection"
+        >
+          <Icon icon="material-symbols-light:close-rounded" width="16" height="16"/>
+          <span>{{ checkedEmailCount }}</span>
+        </button>
+        <Icon class="icon reload mobile-hide-refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
         <slot name="first"></slot>
         <el-tooltip v-if="props.type === 'trash' && getSelectedMailsIds().length > 0" effect="dark" :content="t('restore')">
-          <Icon class="icon" icon="fluent:arrow-undo-20-regular" width="19" height="19" @click="handleRestore"/>
+          <span class="icon-trigger" role="button" tabindex="0" @click="handleRestore">
+            <Icon class="icon" icon="fluent:arrow-undo-20-regular" width="19" height="19"/>
+          </span>
         </el-tooltip>
-        <el-tooltip v-if="getSelectedMailsIds().length > 0" effect="dark" :content="props.type === 'trash' ? t('permanentDelete') : t('delete')">
-          <Icon v-perm="'email:delete'" class="icon delete" icon="uiw:delete" width="16" height="16" @click="handleDelete"/>
+        <el-tooltip v-if="getSelectedMailsIds().length > 0" v-perm="'email:delete'" effect="dark" :content="props.type === 'trash' ? t('permanentDelete') : t('delete')">
+          <span class="icon-trigger" role="button" tabindex="0" @click="handleDelete">
+            <Icon class="icon delete" icon="uiw:delete" width="16" height="16"/>
+          </span>
         </el-tooltip>
         <Icon v-perm="'email:delete'" class="icon delete" icon="fluent:mail-read-20-regular" width="21" height="21"
               v-if="getSelectedMailsIds().length > 0 && showUnread"
@@ -32,6 +44,7 @@
 
     <slot name="banner"></slot>
     <div ref="scroll" class="scroll">
+      <PullRefresh :on-refresh="pullRefresh" :get-scroll-top="() => scrollTop">
       <UseVirtualList ref="scrollbarRef"
                         @scroll="onScroll"
                         :list="list"
@@ -53,6 +66,14 @@
                            v-model="item.checked"
                            :disabled="!item.checked && isSelectMax"
                            @click.stop></el-checkbox>
+              <SenderAvatar
+                  class="mobile-row-avatar"
+                  :name="item.avatarName"
+                  :email="item.avatarEmail"
+                  :checked="item.checked"
+                  :disabled="!item.checked && isSelectMax"
+                  @toggle="toggleRowChecked(item)"
+              />
               <div @click.stop="starChange(item)" class="pc-star" v-if="showStar">
                 <Icon v-if="item.isStar" icon="fluent-color:star-16" width="20" height="20"/>
                 <Icon v-else icon="solar:star-line-duotone" width="18" height="18"/>
@@ -146,6 +167,7 @@
       <div class="empty" v-if="noLoading && emailList.length === 0 && !loading">
         <el-empty :image-size="isMobile ? 120 : null" :description="$t('noMessagesFound')"/>
       </div>
+      </PullRefresh>
     </div>
     <el-dropdown
         ref="dropdownRef"
@@ -250,6 +272,8 @@
 <script setup>
 import {Icon} from "@iconify/vue";
 import skeletonBlock from "@/components/email-scroll/skeleton/index.vue"
+import SenderAvatar from "@/components/sender-avatar/index.vue"
+import PullRefresh from "@/components/pull-refresh/index.vue"
 import {computed, onActivated, reactive, ref, watch, nextTick, onMounted, onUnmounted } from "vue";
 import {useEmailStore} from "@/store/email.js";
 import {useUnreadStore} from "@/store/unread.js";
@@ -868,6 +892,35 @@ function toggleRowChecked(email) {
   email.checked = !email.checked
 }
 
+function clearSelection() {
+  emailList.forEach(item => {
+    item.checked = false
+  })
+  updateCheckStatus()
+}
+
+function resolveAvatarInfo(email) {
+  if (props.type === 'send' || email.type === 1) {
+    let first = null
+    if (email.recipient) {
+      try {
+        const list = typeof email.recipient === 'string' ? JSON.parse(email.recipient) : email.recipient
+        if (Array.isArray(list) && list.length > 0) {
+          first = list[0]
+        }
+      } catch {}
+    }
+    return {
+      name: first?.name || email.toName || email.name || '',
+      email: first?.address || email.toEmail || email.sendEmail || ''
+    }
+  }
+  return {
+    name: email.name || '',
+    email: email.sendEmail || ''
+  }
+}
+
 function jumpDetails(email) {
 
   if (dropdownShow.value) {
@@ -891,7 +944,8 @@ function jumpDetails(email) {
 }
 
 
-function getEmailList(refresh = false) {
+function getEmailList(refresh = false, options = {}) {
+  const silent = Boolean(options.silent);
 
   if (reqLock) return Promise.resolve(false);
 
@@ -907,14 +961,18 @@ function getEmailList(refresh = false) {
     }
 
   } else {
-    getSkeletonRows()
     emailId = 0
-    loading.value = true
     scrollTop = 0
+    if (!silent) {
+      getSkeletonRows()
+      loading.value = true
+    }
   }
 
   if (emailList.length === 0) {
-    loading.value = true
+    if (!silent) {
+      loading.value = true
+    }
   } else {
     followLoading.value = !refresh;
   }
@@ -923,7 +981,7 @@ function getEmailList(refresh = false) {
   return props.getEmailList(emailId, queryParam.size).then(async data => {
     let end = Date.now();
     let duration = end - start;
-    if (duration < 300 && !emailId) {
+    if (duration < 300 && !emailId && !silent) {
         await sleep(300 - duration)
     }
     firstLoad.value = false
@@ -933,16 +991,18 @@ function getEmailList(refresh = false) {
       checked: false
     }));
 
-
-    if (refresh) {
-      emailList.length = 0
-    }
-
     latestEmail.value = data.latestEmail
 
     handleList(list);
-    emailList.push(...list);
-    if (refresh) scrollbarRef.value?.setScrollTop(0);
+    if (refresh) {
+      emailList.splice(0, emailList.length, ...list)
+    } else {
+      emailList.push(...list);
+    }
+    if (refresh) {
+      scrollbarRef.value?.setScrollTop?.(0);
+      scrollbarRef.value?.scrollTo?.(0);
+    }
 
     noLoading.value = data.list.length < queryParam.size;
     followLoading.value = data.list.length >= queryParam.size;
@@ -966,6 +1026,9 @@ function formatTrashRemain(deleteTime) {
 
 function handleList(list) {
   list.forEach(email => {
+    const avatarInfo = resolveAvatarInfo(email);
+    email.avatarName = avatarInfo.name;
+    email.avatarEmail = avatarInfo.email;
     email.formatCreateTime = fromNow(email.createTime);
     if (props.type === 'trash') {
       email.trashRemainText = formatTrashRemain(email.deleteTime);
@@ -1006,13 +1069,21 @@ watch(() => props.highlightText, () => {
 function refresh() {
   emit('refresh-before')
   if (props.skeleton) {
-    scrollbarRef.value.setScrollTop(0)
+    scrollbarRef.value?.setScrollTop?.(0)
   }
   checkAll.value = false;
   isIndeterminate.value = false;
   getEmailList(true).then(ok => {
     if (ok) emit('refresh-success')
   }).catch(() => {})
+}
+
+async function pullRefresh() {
+  emit('refresh-before')
+  checkAll.value = false;
+  isIndeterminate.value = false;
+  const ok = await getEmailList(true, { silent: true })
+  if (ok) emit('refresh-success')
 }
 
 function refreshList() {
@@ -1195,6 +1266,9 @@ function renderHighlight(value) {
     padding-left: 15px;
     padding-right: 20px;
     justify-content: center;
+    @media (max-width: 767px) {
+      display: none;
+    }
   }
 
   .all-email-checkbox {
@@ -1207,6 +1281,17 @@ function renderHighlight(value) {
       height: 100%;
       align-self: start;
       padding-bottom: 30px;
+    }
+    @media (max-width: 767px) {
+      display: none;
+    }
+  }
+
+  .mobile-row-avatar {
+    display: none;
+    @media (max-width: 767px) {
+      display: inline-flex;
+      margin: 0 12px 0 14px;
     }
   }
 
@@ -1340,8 +1425,8 @@ function renderHighlight(value) {
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.03em;
         color: var(--el-color-primary);
-        background: rgba(37, 99, 235, 0.1);
-        border: 1px solid rgba(37, 99, 235, 0.18);
+        background: rgba(var(--accent-rgb), 0.1);
+        border: 1px solid rgba(var(--accent-rgb), 0.18);
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -1349,7 +1434,7 @@ function renderHighlight(value) {
         transition: background-color 0.15s ease;
 
         &:hover {
-          background: rgba(37, 99, 235, 0.16);
+          background: rgba(var(--accent-rgb), 0.16);
         }
       }
 
@@ -1477,14 +1562,21 @@ function renderHighlight(value) {
   .header-right {
     display: grid;
     grid-template-columns: auto auto;
-    align-items: start;
+    align-items: center;
     height: 100%;
-    color: var(--el-text-color-primary);;
+    color: var(--el-text-color-primary);
 
     .email-count {
       white-space: nowrap;
-      margin-top: 6px;
+      line-height: 1;
     }
+  }
+
+  .icon-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
   }
 
   .icon {
@@ -1497,8 +1589,107 @@ function renderHighlight(value) {
   }
 
   .more-icon {
-    margin-top: 8px;
     margin-left: 15px;
+  }
+
+  @media (max-width: 767px) {
+    min-height: 44px;
+    padding: 4px 14px;
+    gap: 8px;
+
+    :deep(> .el-checkbox) {
+      width: 40px;
+      height: 36px;
+      margin-right: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    :deep(> .el-checkbox .el-checkbox__input) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    :deep(> .el-checkbox .el-checkbox__inner) {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+    }
+
+    :deep(> .el-checkbox .el-checkbox__inner::after) {
+      width: 4.5px;
+      height: 9px;
+      border-right-width: 2px;
+      border-bottom-width: 2px;
+    }
+
+    :deep(> .el-checkbox .el-checkbox__input.is-indeterminate .el-checkbox__inner::before) {
+      top: 7px;
+      height: 2px;
+    }
+
+    :deep(> .el-checkbox .el-checkbox__label) {
+      display: none;
+    }
+
+    .header-left {
+      column-gap: 16px;
+    }
+
+    .icon {
+      padding: 6px;
+      margin: -6px;
+      box-sizing: content-box;
+      border-radius: 8px;
+    }
+
+    .more-icon {
+      margin-left: 8px;
+    }
+  }
+}
+
+.selection-pill {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .header-actions.is-selecting {
+    background: var(--el-color-primary-light-9);
+  }
+
+  .selection-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 26px;
+    padding: 0 9px 0 6px;
+    border-radius: 999px;
+    background: var(--el-color-primary);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .virtual :deep(> div) {
+    padding-bottom: calc(88px + var(--safe-bottom));
+  }
+
+  .email-row {
+    &:active {
+      background-color: var(--email-hover-background);
+    }
+
+    .title .email-text .code-tag {
+      height: 24px;
+      line-height: 22px;
+      padding: 0 9px;
+      font-size: 13px;
+    }
   }
 }
 

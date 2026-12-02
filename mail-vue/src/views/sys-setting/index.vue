@@ -384,7 +384,7 @@
           </div>
 
           <div class="settings-card">
-            <div class="card-title"><Icon class="card-icon" icon="fluent:sparkle-24-regular" width="18" height="18"/><span>Workers AI</span></div>
+            <div class="card-title"><Icon class="card-icon" icon="fluent:sparkle-24-regular" width="18" height="18"/><span>{{ $t('aiSettingsCard') }}</span></div>
             <div class="card-content">
               <div class="setting-item">
                 <div><span>{{ $t('codeRecognition') }}</span></div>
@@ -397,6 +397,21 @@
                 <div><span>{{ $t('codeRecognitionRules') }}</span></div>
                 <div class="forward">
                   <el-button class="opt-button" size="small" type="primary" @click="openAiCodeFilter">
+                    <Icon icon="fluent:settings-48-regular" width="18" height="18"/>
+                  </el-button>
+                </div>
+              </div>
+              <div class="setting-item">
+                <div><span>{{ $t('aiSummaryTranslateSwitch') }}</span></div>
+                <div>
+                  <el-switch :model-value="aiSummarySwitch" :before-change="beforeChange" @change="toggleAiSummarySwitch"/>
+                </div>
+              </div>
+              <div class="setting-item">
+                <div><span>{{ $t('aiProviderConfig') }}</span></div>
+                <div class="forward">
+                  <span>{{ aiProviderStatusText }}</span>
+                  <el-button class="opt-button" size="small" type="primary" @click="openAiConfigDialog">
                     <Icon icon="fluent:settings-48-regular" width="18" height="18"/>
                   </el-button>
                 </div>
@@ -963,13 +978,56 @@ Authorization: &lt;secret&gt;</pre>
         </el-form>
         <el-button type="primary" style="width: 100%;" :loading="settingLoading" @click="saveAiCodeFilter">{{ $t('save') }}</el-button>
       </el-dialog>
+      <el-dialog v-model="aiConfigShow" class="forward-dialog" width="480px">
+        <template #header>
+          <div class="forward-head">
+            <span class="forward-set-title">{{ $t('aiProviderConfig') }}</span>
+            <el-tag size="small" :type="setting.hasWorkersAi ? 'success' : 'info'" disable-transitions>
+              Workers AI: {{ setting.hasWorkersAi ? $t('aiWorkersBound') : $t('aiWorkersUnbound') }}
+            </el-tag>
+          </div>
+        </template>
+        <el-form label-position="top">
+          <el-form-item :label="$t('aiProviderMode')">
+            <el-select v-model="aiConfigForm.provider" style="width: 100%">
+              <el-option value="auto" :label="$t('aiProviderAuto')" />
+              <el-option value="workers_ai" :label="$t('aiProviderWorkersOnly')" />
+              <el-option value="openai" :label="$t('aiProviderThirdPartyOnly')" />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="aiConfigForm.provider !== 'openai'" :label="$t('aiWorkersModelLabel')">
+            <el-input v-model="aiConfigForm.workersAiModel" placeholder="@cf/meta/llama-3.1-8b-instruct-fast" clearable />
+          </el-form-item>
+          <template v-if="aiConfigForm.provider !== 'workers_ai'">
+            <el-form-item :label="$t('aiApiBaseUrlLabel')">
+              <el-input v-model="aiConfigForm.apiBaseUrl" placeholder="https://api.openai.com/v1" clearable />
+            </el-form-item>
+            <el-form-item :label="$t('aiApiKeyLabel')">
+              <el-input
+                v-model="aiConfigForm.apiKey"
+                type="password"
+                show-password
+                :placeholder="aiConfigForm.hasApiKey ? $t('aiApiKeyKeepPlaceholder') : 'sk-...'"
+                clearable
+              />
+            </el-form-item>
+            <el-form-item :label="$t('aiApiModelLabel')">
+              <el-input v-model="aiConfigForm.apiModel" placeholder="gpt-4o-mini / deepseek-chat" clearable />
+            </el-form-item>
+          </template>
+        </el-form>
+        <div style="display: flex; gap: 10px; margin-top: 4px;">
+          <el-button style="flex: 1" :loading="aiTestLoading" @click="handleTestAiConfig">{{ $t('aiTestConnection') }}</el-button>
+          <el-button type="primary" style="flex: 1" :loading="settingLoading" @click="saveAiConfig">{{ $t('save') }}</el-button>
+        </div>
+      </el-dialog>
     </el-scrollbar>
   </div>
 </template>
 
 <script setup>
 import {computed, defineOptions, nextTick, reactive, ref} from "vue";
-import {deleteBackground, setBackground, setBlackList, settingQuery, settingSet} from "@/request/setting.js";
+import {deleteBackground, setBackground, setBlackList, settingQuery, settingSet, testAiSetting} from "@/request/setting.js";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 import {useUserStore} from "@/store/user.js";
@@ -1015,6 +1073,17 @@ const resendTokenFormShow = ref(false)
 const blackFormShow = ref(false)
 const autoCleanShow = ref(false)
 const aiCodeFilterShow = ref(false)
+const aiConfigShow = ref(false)
+const aiTestLoading = ref(false)
+const aiConfigForm = reactive({
+  summaryEnabled: true,
+  provider: 'auto',
+  workersAiModel: '',
+  apiBaseUrl: '',
+  apiKey: '',
+  apiModel: '',
+  hasApiKey: false
+})
 const turnstileShow = ref(false)
 const tgSettingShow = ref(false)
 const noticePopupShow = ref(false)
@@ -1740,6 +1809,68 @@ function openAiCodeFilter() {
   aiCodeFilterShow.value = true
 }
 
+const aiSummarySwitch = computed(() => setting.value?.aiConfig?.summaryEnabled !== false)
+
+const aiProviderStatusText = computed(() => {
+  const cfg = setting.value?.aiConfig || {}
+  if (cfg.provider === 'openai') return t('aiProviderThirdPartyShort')
+  if (cfg.provider === 'workers_ai') return 'Workers AI'
+  return t('aiProviderAutoShort')
+})
+
+function openAiConfigDialog() {
+  const cfg = setting.value?.aiConfig || {}
+  aiConfigForm.summaryEnabled = cfg.summaryEnabled !== false
+  aiConfigForm.provider = cfg.provider || 'auto'
+  aiConfigForm.workersAiModel = cfg.workersAiModel || ''
+  aiConfigForm.apiBaseUrl = cfg.apiBaseUrl || ''
+  aiConfigForm.apiKey = ''
+  aiConfigForm.apiModel = cfg.apiModel || ''
+  aiConfigForm.hasApiKey = Boolean(cfg.hasApiKey)
+  aiConfigShow.value = true
+}
+
+function toggleAiSummarySwitch(val) {
+  const cfg = setting.value?.aiConfig || {}
+  editSetting({
+    aiConfig: {
+      ...cfg,
+      summaryEnabled: Boolean(val)
+    }
+  }, true)
+}
+
+function buildAiConfigPayload() {
+  return {
+    summaryEnabled: aiConfigForm.summaryEnabled,
+    provider: aiConfigForm.provider,
+    workersAiModel: aiConfigForm.workersAiModel.trim(),
+    apiBaseUrl: aiConfigForm.apiBaseUrl.trim(),
+    apiKey: aiConfigForm.apiKey.trim(),
+    apiModel: aiConfigForm.apiModel.trim()
+  }
+}
+
+function saveAiConfig() {
+  editSetting({ aiConfig: buildAiConfigPayload() }, true)
+}
+
+async function handleTestAiConfig() {
+  if (aiTestLoading.value) return
+  aiTestLoading.value = true
+  try {
+    const res = await testAiSetting(buildAiConfigPayload())
+    const providerLabel = res.provider === 'openai' ? t('aiProviderThirdPartyShort') : 'Workers AI'
+    ElMessage({
+      message: t('aiTestSuccess', { provider: providerLabel, model: res.model, ms: res.latencyMs }),
+      type: 'success',
+      plain: true
+    })
+  } finally {
+    aiTestLoading.value = false
+  }
+}
+
 function saveResendToken() {
   const settingForm = {
     resendTokens: {}
@@ -1827,6 +1958,7 @@ function editSetting(settingForm, refreshStatus = true) {
     addS3Show.value = false
     emailPrefixShow.value = false
     aiCodeFilterShow.value = false
+    aiConfigShow.value = false
     autoCleanShow.value = false
     oauthSettingShow.value = false
   }).catch((e) => {
@@ -1883,6 +2015,9 @@ function editSetting(settingForm, refreshStatus = true) {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    @media (max-width: 767px) {
+      padding-bottom: calc(96px + var(--safe-bottom));
+    }
   }
 }
 

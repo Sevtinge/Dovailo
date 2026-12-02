@@ -343,8 +343,8 @@ onBeforeUnmount(() => {
   .email-search {
     position: static;
     transform: none;
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
     flex-shrink: 0;
     margin-left: auto;
   }
@@ -355,26 +355,27 @@ onBeforeUnmount(() => {
 
   .mobile-search-button {
     display: inline-flex;
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
     padding: 0;
     border: none;
     background: transparent;
     box-shadow: none;
     --el-button-bg-color: transparent;
     --el-button-border-color: transparent;
-    --el-button-hover-bg-color: transparent;
+    --el-button-hover-bg-color: var(--base-fill);
     --el-button-hover-border-color: transparent;
-    --el-button-active-bg-color: transparent;
+    --el-button-active-bg-color: var(--base-fill);
     --el-button-active-border-color: transparent;
     --el-button-outline-color: transparent;
   }
 
   .email-search .search-panel-shell {
-    top: calc(100% + 8px);
+    top: calc(100% + 6px);
     left: 50%;
     right: auto;
-    width: min(450px, calc(100vw - 30px));
+    width: min(450px, calc(100vw - 24px));
     translate: -50% 0;
   }
 }

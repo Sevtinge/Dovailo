@@ -10,11 +10,18 @@
 html, body {
     width: 100%;
     height: 100%;
+    height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
 }
 
 #app {
     width: 100%;
     height: 100%;
+}
+
+button, a, [role="button"] {
+    touch-action: manipulation;
 }
 
 .el-table thead th {
@@ -101,14 +108,23 @@ button, input, select, textarea {
 }
 
 :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --mobile-tabbar-height: 56px;
+
     --el-color-primary: #2563EB;
     --el-color-primary-dark-2: #1D4ED8;
     --el-color-primary-light-3: #60A5FA;
     --el-color-primary-light-5: #93C5FD;
     --el-color-primary-light-7: #BFDBFE;
     --el-color-primary-light-9: #EFF6FF;
+    --accent-rgb: 37, 99, 235;
+    --accent-active-text: #2563EB;
 
     --dovailo-grad: linear-gradient(135deg, #38BDF8 0%, #2563EB 55%, #6366F1 100%);
+    --dovailo-badge-grad: linear-gradient(135deg, #38BDF8, #2563EB);
     --extra-light-fill: #F8FAFC;
     --settings-page-background: #F4F7FB;
     --light-ill: #F1F5F9;
@@ -123,6 +139,8 @@ button, input, select, textarea {
     --regular-text-color: #475569;
     --light-border-color: #E2E8F0;
     --aside-right-border: 1px 0 0 rgba(15, 23, 42, 0.08);
+    --account-panel-background: #F8FAFC;
+    --account-card-background: #FFFFFF;
     --choose-account-background: #EFF6FF;
     --el-text-color-regular: var(--el-text-color-primary);
     --email-scroll-content-color: rgba(15, 23, 42, 0.45);
@@ -154,6 +172,8 @@ html.dark {
     --el-color-primary-light-8: #1E293B;
     --el-color-primary-light-9: rgba(59, 130, 246, 0.12);
     --el-color-primary-dark-2: #60A5FA;
+    --accent-rgb: 59, 130, 246;
+    --accent-active-text: #60A5FA;
 
     --el-bg-color-page: #0A0A0A;
     --el-bg-color: #141414;
@@ -198,6 +218,8 @@ html.dark {
     --regular-text-color: #BFBDBC;
     --light-border-color: #2A2A2D;
     --aside-right-border: 1px 0 0 #262628;
+    --account-panel-background: #141414;
+    --account-card-background: #1A1A1C;
     --choose-account-background: #262628;
     --email-scroll-content-color: rgba(255, 255, 255, 0.36);
     --search-hit-background: #8A6A12;
@@ -296,4 +318,76 @@ html[data-theme-to="light"]::view-transition-old(root) {
 @keyframes vt-radial-out {
     from { clip-path: circle(var(--vt-end-radius, 0px) at var(--vt-x) var(--vt-y)); }
     to   { clip-path: circle(0px at var(--vt-x) var(--vt-y)); }
+}
+
+/* ==================== Mobile & PWA Standalone Ergonomics ==================== */
+@media (max-width: 767px) {
+    /* Prevent iOS Safari / PWA auto-zoom when focusing inputs */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select,
+    .el-input__inner,
+    .el-textarea__inner {
+        font-size: 16px !important;
+    }
+
+    /* Responsive Element Plus dialogs across all views */
+    .el-dialog {
+        width: calc(100vw - 24px) !important;
+        max-width: calc(100vw - 24px) !important;
+        margin: max(16px, var(--safe-top)) auto max(16px, var(--safe-bottom)) !important;
+        border-radius: 14px !important;
+        max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .el-dialog__header {
+        padding: 14px 16px 10px !important;
+        flex-shrink: 0;
+    }
+
+    .el-dialog__body {
+        padding: 12px 16px 16px !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .el-dialog__footer {
+        padding: 10px 16px 14px !important;
+        flex-shrink: 0;
+    }
+
+    .el-message-box {
+        width: calc(100vw - 32px) !important;
+        max-width: 400px !important;
+        border-radius: 14px !important;
+    }
+
+    /* Readable wrapping toasts with safe-area clearance */
+    .el-message {
+        max-width: calc(100vw - 28px) !important;
+        white-space: normal !important;
+        word-break: break-word;
+        line-height: 1.45;
+        margin-top: var(--safe-top);
+        border-radius: 10px !important;
+    }
+
+    .message-bottom {
+        bottom: calc(20px + var(--safe-bottom)) !important;
+    }
+
+    /* Prevent horizontal overflow on poppers/dropdowns */
+    .el-popper {
+        max-width: calc(100vw - 16px) !important;
+    }
+}
+
+/* Hide toolbar refresh buttons on mobile & touch WebApp (replaced by pull-to-refresh) */
+@media (max-width: 767px), (display-mode: standalone) and (pointer: coarse) {
+    .mobile-hide-refresh {
+        display: none !important;
+    }
 }

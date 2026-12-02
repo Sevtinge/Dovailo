@@ -26,6 +26,7 @@ export const email = sqliteTable('email', {
 	unread: integer('unread').default(0).notNull(),
 	createTime: text('create_time').default(sql`CURRENT_TIMESTAMP`).notNull(),
 	isDel: integer('is_del').default(0).notNull(),
-	deleteTime: text('delete_time').default('').notNull()
+	deleteTime: text('delete_time').default('').notNull(),
+	rawHeaders: text('raw_headers').default('').notNull()
 });
 export default email

@@ -106,62 +106,84 @@ const handleResize = () => {
   position: fixed;
   @media (max-width: 767px) {
     position: absolute;
-    right: 0;
+    inset: 0;
     border: 0;
     height: 100%;
     width: 100%;
-    background: #000000;
-    opacity: 0.6;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     z-index: 10;
-    transition: all 300ms;
+    transition: opacity 220ms ease;
   }
 }
 
 .block-hide {
   position: fixed;
   pointer-events: none;
-  transition: all 300ms;
+  transition: opacity 220ms ease;
 }
 
 .show {
-  transition: all 100ms;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  height: 100%;
   @media (max-width: 767px) {
-    position: fixed;
-    z-index: 100;
-    width: 260px;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: min(280px, 84vw);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.18);
   }
 }
 
 .hide {
-  transition: all 100ms;
-  position: fixed;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
   transform: translateX(-100%);
   opacity: 0;
+  pointer-events: none;
   @media (max-width: 1024px) {
-    width: 260px;
-    z-index: 100;
+    width: min(280px, 84vw);
+    z-index: 20;
   }
 }
 
 
 .main-box-show {
+  position: relative;
   display: grid;
-  grid-template-columns: 260px  1fr;
-  height: calc(100% - 60px);
+  grid-template-columns: 260px 1fr;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
   @media (max-width: 767px) {
     grid-template-columns: 1fr;
   }
 }
 
 .main-box-hide {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  height: calc(100% - 60px);
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 
 .main-view {
   background: var(--el-bg-color);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 

@@ -761,6 +761,9 @@ function createSendGauge() {
     padding: 15px 15px 30px;
     gap: 15px
   }
+  @media (max-width: 767px) {
+    padding: 14px 14px calc(92px + var(--safe-bottom));
+  }
 
   .title {
     margin-top: 10px;
@@ -778,7 +781,8 @@ function createSendGauge() {
       gap: 15px;
     }
     @media (max-width: 767px) {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
 
     .number-item {
@@ -786,6 +790,12 @@ function createSendGauge() {
       border-radius: 8px;
       border: 1px solid var(--el-border-color);
       padding: 21px 20px;
+      min-width: 0;
+
+      @media (max-width: 767px) {
+        padding: 13px 12px;
+        border-radius: 12px;
+      }
 
       .top {
         display: grid;
@@ -793,10 +803,17 @@ function createSendGauge() {
         align-content: center;
         grid-template-columns: auto auto;
 
+        @media (max-width: 767px) {
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: start;
+          gap: 8px;
+        }
+
         .left {
           display: grid;
           gap: 5px;
           grid-auto-rows: min-content;
+          min-width: 0;
 
           > div:first-child {
             font-size: 15px;
@@ -808,6 +825,24 @@ function createSendGauge() {
 
           :deep(.el-statistic__number) {
             font-size: 26px;
+          }
+
+          @media (max-width: 767px) {
+            gap: 2px;
+
+            > div:first-child {
+              font-size: 12.5px;
+              color: var(--secondary-text-color);
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+
+            :deep(.el-statistic__number) {
+              font-size: 22px;
+              font-weight: 700;
+              line-height: 1.25;
+            }
           }
         }
 
@@ -824,6 +859,17 @@ function createSendGauge() {
             border-radius: 8px;
             background: var(--el-color-primary-light-9);
             color: var(--el-color-primary);
+
+            @media (max-width: 767px) {
+              top: 0;
+              padding: 8px;
+              border-radius: 9px;
+
+              :deep(svg) {
+                width: 18px;
+                height: 18px;
+              }
+            }
           }
         }
 
@@ -837,6 +883,18 @@ function createSendGauge() {
         gap: 20px;
         padding-top: 5px;
         font-size: 14px;
+
+        @media (max-width: 767px) {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 4px 10px;
+          padding-top: 8px;
+          margin-top: 6px;
+          border-top: 1px solid var(--light-border-color);
+          font-size: 12px;
+          color: var(--secondary-text-color);
+        }
 
         .normal {
           width: fit-content;

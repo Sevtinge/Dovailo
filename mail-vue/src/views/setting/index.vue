@@ -49,94 +49,103 @@
                 <input ref="avatarInputRef" type="file" accept="image/*" class="avatar-file-input" @change="onAvatarChange"/>
               </div>
             </div>
-
-            <div class="setting-row">
-              <div class="row-meta">
-                <div class="row-label">{{$t('password')}}</div>
-              </div>
-              <div class="row-action">
-                <el-button size="default" @click="pwdShow = true">{{$t('changePwdBtn')}}</el-button>
-              </div>
-            </div>
           </div>
         </section>
 
-        <!-- 卡片 2：通行密钥 -->
-        <section class="setting-card">
-          <div class="card-header">
-            <div class="card-heading">
-              <Icon class="card-icon" icon="fluent:key-24-regular" width="18" height="18"/>
-              <span class="title">{{$t('passkeyTitle')}}</span>
-            </div>
-            <el-button size="small" type="primary" :disabled="!passkeySupported" :loading="passkeyLoading" @click="addPasskey">
-              {{$t('passkeyAdd')}}
-            </el-button>
-          </div>
-          <div class="card-body">
-            <div class="section-desc">{{ passkeySupported ? $t('passkeyDesc') : $t('passkeyUnsupported') }}</div>
-            <div class="passkey-list" v-if="passkeys.length">
-              <div class="passkey-item" v-for="item in passkeys" :key="item.passkeyId">
-                <div class="passkey-badge">
-                  <Icon icon="fluent:fingerprint-20-regular" width="18" height="18"/>
-                </div>
-                <div class="passkey-info">
-                  <div class="passkey-name">{{ item.name || 'Passkey' }}</div>
-                  <div class="passkey-meta">
-                    {{ item.lastUsedTime ? `${$t('passkeyLastUsed')}: ${item.lastUsedTime}` : `${$t('passkeyCreatedAt')}: ${item.createTime}` }}
-                  </div>
-                </div>
-                <el-button size="small" text type="danger" :loading="passkeyDeletingId === item.passkeyId" @click="removePasskey(item)">
-                  {{$t('delete')}}
-                </el-button>
-              </div>
-            </div>
-            <div class="passkey-empty-box" v-else-if="passkeySupported">
-              <Icon icon="fluent:key-20-regular" width="18" height="18"/>
-              <span>{{$t('passkeyEmpty')}}</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- 卡片 2.2：两步验证 (2FA) -->
+        <!-- 卡片 2：安全设置（密码 + 通行密钥 + 两步验证） -->
         <section class="setting-card">
           <div class="card-header">
             <div class="card-heading">
               <Icon class="card-icon" icon="fluent:shield-lock-24-regular" width="18" height="18"/>
-              <span class="title">{{$t('twoFaTitle')}}</span>
-              <el-tag size="small" :type="totpEnabled ? 'success' : 'info'" effect="light">
-                {{ totpEnabled ? $t('twoFaEnabled') : $t('twoFaDisabled') }}
-              </el-tag>
+              <span class="title">{{$t('securitySettings')}}</span>
             </div>
-            <el-button
-              v-if="!totpEnabled"
-              size="small"
-              type="primary"
-              :loading="totpLoading"
-              @click="openTotpSetup"
-            >
-              {{$t('twoFaEnableBtn')}}
-            </el-button>
-            <el-button
-              v-else
-              size="small"
-              type="danger"
-              plain
-              :loading="totpLoading"
-              @click="openTotpDisable"
-            >
-              {{$t('twoFaDisableBtn')}}
-            </el-button>
           </div>
           <div class="card-body">
-            <div class="section-desc">{{$t('twoFaDesc')}}</div>
-            <div class="totp-enabled-box" v-if="totpEnabled">
-              <div class="passkey-badge totp-badge">
-                <Icon icon="fluent:shield-checkmark-20-regular" width="18" height="18"/>
+            <!-- 登录密码 -->
+            <div class="security-section security-password-section">
+              <div class="security-section-header no-bottom-gap">
+                <div class="security-section-title">
+                  <Icon class="security-sub-icon" icon="fluent:password-20-regular" width="16" height="16"/>
+                  <span class="row-label">{{$t('password')}}</span>
+                </div>
+                <el-button size="small" @click="pwdShow = true">{{$t('changePwdBtn')}}</el-button>
               </div>
-              <div class="passkey-info">
-                <div class="passkey-name">{{$t('twoFaTitle')}}</div>
-                <div class="passkey-meta" v-if="totpEnableTime">
-                  {{$t('twoFaEnabledAt')}}: {{ totpEnableTime }}
+            </div>
+
+            <!-- 通行密钥 -->
+            <div class="security-section">
+              <div class="security-section-header">
+                <div class="security-section-title">
+                  <Icon class="security-sub-icon" icon="fluent:key-20-regular" width="16" height="16"/>
+                  <span class="row-label">{{$t('passkeyTitle')}}</span>
+                </div>
+                <el-button size="small" type="primary" :disabled="!passkeySupported" :loading="passkeyLoading" @click="addPasskey">
+                  {{$t('passkeyAdd')}}
+                </el-button>
+              </div>
+              <div class="security-section-desc">{{ passkeySupported ? $t('passkeyDesc') : $t('passkeyUnsupported') }}</div>
+              <div class="passkey-list" v-if="passkeys.length">
+                <div class="passkey-item" v-for="item in passkeys" :key="item.passkeyId">
+                  <div class="passkey-badge">
+                    <Icon icon="fluent:fingerprint-20-regular" width="18" height="18"/>
+                  </div>
+                  <div class="passkey-info">
+                    <div class="passkey-name">{{ item.name || 'Passkey' }}</div>
+                    <div class="passkey-meta">
+                      {{ item.lastUsedTime ? `${$t('passkeyLastUsed')}: ${item.lastUsedTime}` : `${$t('passkeyCreatedAt')}: ${item.createTime}` }}
+                    </div>
+                  </div>
+                  <el-button size="small" text type="danger" :loading="passkeyDeletingId === item.passkeyId" @click="removePasskey(item)">
+                    {{$t('delete')}}
+                  </el-button>
+                </div>
+              </div>
+              <div class="passkey-empty-box" v-else-if="passkeySupported">
+                <Icon icon="fluent:key-20-regular" width="18" height="18"/>
+                <span>{{$t('passkeyEmpty')}}</span>
+              </div>
+            </div>
+
+            <!-- 两步验证 (2FA) -->
+            <div class="security-section">
+              <div class="security-section-header">
+                <div class="security-section-title">
+                  <Icon class="security-sub-icon" icon="fluent:shield-checkmark-20-regular" width="16" height="16"/>
+                  <span class="row-label">{{$t('twoFaTitle')}}</span>
+                  <el-tag size="small" :type="totpEnabled ? 'success' : 'info'" effect="light">
+                    {{ totpEnabled ? $t('twoFaEnabled') : $t('twoFaDisabled') }}
+                  </el-tag>
+                </div>
+                <el-button
+                  v-if="!totpEnabled"
+                  size="small"
+                  type="primary"
+                  :loading="totpLoading"
+                  @click="openTotpSetup"
+                >
+                  {{$t('twoFaEnableBtn')}}
+                </el-button>
+                <el-button
+                  v-else
+                  size="small"
+                  type="danger"
+                  plain
+                  :loading="totpLoading"
+                  @click="openTotpDisable"
+                >
+                  {{$t('twoFaDisableBtn')}}
+                </el-button>
+              </div>
+              <div class="security-section-desc" :class="{ 'no-bottom-gap': !totpEnabled }">{{$t('twoFaDesc')}}</div>
+              <div class="totp-enabled-box" v-if="totpEnabled">
+                <div class="passkey-badge totp-badge">
+                  <Icon icon="fluent:shield-checkmark-20-regular" width="18" height="18"/>
+                </div>
+                <div class="passkey-info">
+                  <div class="passkey-name">{{$t('twoFaTitle')}}</div>
+                  <div class="passkey-meta" v-if="totpEnableTime">
+                    {{$t('twoFaEnabledAt')}}: {{ totpEnableTime }}
+                  </div>
                 </div>
               </div>
             </div>
@@ -170,6 +179,9 @@
                   <div class="passkey-name">
                     {{ item.name || 'AI MCP' }}
                     <span class="mcp-prefix">{{ item.tokenPrefix }}</span>
+                    <el-tag size="small" :type="item.scope === 'read_only' ? 'info' : 'success'" effect="plain" disable-transitions style="margin-left: 6px">
+                      {{ item.scope === 'read_only' ? $t('mcpScopeReadOnly') : $t('mcpScopeReadWrite') }}
+                    </el-tag>
                   </div>
                   <div class="passkey-meta">
                     {{ item.lastUsedTime ? `${$t('passkeyLastUsed')}: ${item.lastUsedTime}` : `${$t('passkeyCreatedAt')}: ${item.createTime}` }}
@@ -183,6 +195,20 @@
             <div class="passkey-empty-box" v-else style="margin-top: 12px">
               <Icon icon="fluent:bot-20-regular" width="18" height="18"/>
               <span>{{$t('mcpTokenEmpty')}}</span>
+            </div>
+            <div class="setting-row mcp-audit-row">
+              <div class="row-meta">
+                <div class="row-label">{{$t('mcpAuditTitle')}}</div>
+                <div class="row-desc">{{$t('mcpAuditDesc')}}</div>
+              </div>
+              <div class="mcp-audit-controls">
+                <el-button size="small" plain @click="openMcpAuditDialog">{{$t('mcpAuditViewLogs')}}</el-button>
+                <el-switch
+                  v-model="mcpAuditEnabled"
+                  :loading="mcpAuditSwitching"
+                  @change="toggleMcpAudit"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -215,6 +241,56 @@
             <div class="theme-block">
               <div class="row-label" style="margin-bottom: 12px">{{$t('themeStyle')}}</div>
               <ThemeSelector/>
+            </div>
+            <div class="theme-block accent-block">
+              <div class="accent-header">
+                <div class="row-label">{{$t('accentColor')}}</div>
+                <div class="accent-meta">
+                  <span class="accent-current-label">{{ currentAccentLabel }}</span>
+                  <el-button
+                    v-if="uiStore.accentColor && uiStore.accentColor !== 'blue'"
+                    size="small"
+                    text
+                    type="primary"
+                    @click="selectAccentColor('blue')"
+                  >{{$t('reset')}}</el-button>
+                </div>
+              </div>
+              <div class="accent-swatches" role="radiogroup" :aria-label="$t('accentColor')">
+                <button
+                  v-for="preset in accentPresets"
+                  :key="preset.id"
+                  type="button"
+                  class="accent-swatch"
+                  :class="{ active: activeAccentId === preset.id }"
+                  :style="{
+                    '--swatch-color': uiStore.dark ? preset.dark : preset.light,
+                    backgroundColor: uiStore.dark ? preset.dark : preset.light
+                  }"
+                  :title="$t(preset.labelKey)"
+                  :aria-label="$t(preset.labelKey)"
+                  :aria-checked="activeAccentId === preset.id"
+                  role="radio"
+                  @click="selectAccentColor(preset.id)"
+                >
+                  <Icon v-if="activeAccentId === preset.id" icon="fluent:checkmark-16-filled" width="15" height="15"/>
+                </button>
+                <label
+                  class="accent-swatch accent-swatch-custom"
+                  :class="{ active: isCustomAccentActive }"
+                  :style="isCustomAccentActive ? { '--swatch-color': customAccentHex, background: customAccentHex } : {}"
+                  :title="$t('accentCustom')"
+                >
+                  <input
+                    type="color"
+                    class="accent-color-input"
+                    :value="customAccentHex"
+                    @input="onCustomAccentInput"
+                  />
+                  <Icon v-if="isCustomAccentActive" icon="fluent:checkmark-16-filled" width="15" height="15"/>
+                  <Icon v-else icon="fluent:color-20-regular" width="16" height="16"/>
+                </label>
+              </div>
             </div>
             <div class="setting-row">
               <div class="row-meta">
@@ -304,10 +380,65 @@
           </div>
         </el-dialog>
 
-        <el-dialog v-model="mcpCreateShow" :title="$t('mcpCreateToken')" width="380">
+        <el-dialog v-model="mcpCreateShow" :title="$t('mcpCreateToken')" width="400">
           <div class="update-pwd">
             <el-input v-model="mcpTokenName" :placeholder="$t('mcpTokenNamePlaceholder')" @keyup.enter="confirmCreateMcpToken"/>
+            <div class="mcp-scope-box">
+              <div class="mcp-scope-label">{{$t('mcpScopeLabel')}}</div>
+              <el-radio-group v-model="mcpTokenScope">
+                <el-radio value="read_write">{{$t('mcpScopeReadWrite')}}</el-radio>
+                <el-radio value="read_only">{{$t('mcpScopeReadOnly')}}</el-radio>
+              </el-radio-group>
+            </div>
             <el-button type="primary" :loading="mcpLoading" @click="confirmCreateMcpToken">{{$t('confirm')}}</el-button>
+          </div>
+        </el-dialog>
+
+        <el-dialog v-model="mcpAuditShow" :title="$t('mcpAuditLogTitle')" width="780" align-center>
+          <div class="mcp-audit-dialog">
+            <div class="mcp-audit-toolbar">
+              <span class="mcp-audit-tip">{{$t('mcpAuditRetentionTip')}} ({{$t('mcpAuditTotal', { total: mcpAuditTotal })}})</span>
+              <div class="mcp-audit-toolbar-btns">
+                <el-input
+                  v-model="mcpAuditToolFilter"
+                  size="small"
+                  clearable
+                  :placeholder="$t('mcpAuditFilterTool')"
+                  style="width: 160px"
+                  @keyup.enter="loadMcpAuditLogs"
+                  @clear="loadMcpAuditLogs"
+                />
+                <el-select v-model="mcpAuditStatusFilter" size="small" style="width: 96px" @change="loadMcpAuditLogs">
+                  <el-option value="" :label="$t('mcpAuditFilterAll')" />
+                  <el-option value="0" :label="$t('mcpAuditStatusOk')" />
+                  <el-option value="1" :label="$t('mcpAuditStatusErr')" />
+                </el-select>
+                <el-button size="small" :loading="mcpAuditLoading" @click="loadMcpAuditLogs">{{$t('refresh')}}</el-button>
+                <el-button size="small" type="danger" plain :disabled="!mcpAuditLogs.length" :loading="mcpAuditClearing" @click="handleClearMcpAuditLogs">{{$t('mcpAuditClear')}}</el-button>
+              </div>
+            </div>
+            <el-table v-loading="mcpAuditLoading" :data="mcpAuditLogs" max-height="420" size="small" stripe>
+              <el-table-column prop="createTime" :label="$t('mcpAuditColTime')" width="155" />
+              <el-table-column prop="tokenName" :label="$t('mcpAuditColToken')" width="110" show-overflow-tooltip />
+              <el-table-column prop="toolName" :label="$t('mcpAuditColTool')" width="150" show-overflow-tooltip />
+              <el-table-column :label="$t('mcpAuditColStatus')" width="84">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.status === 0 ? 'success' : 'danger'" disable-transitions>
+                    {{ row.status === 0 ? $t('mcpAuditStatusOk') : $t('mcpAuditStatusErr') }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column :label="$t('mcpAuditColDetail')" min-width="180" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <span>{{ row.status === 1 && row.errorMsg ? row.errorMsg : (row.argsSummary || '-') }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column :label="$t('mcpAuditColDuration')" width="78">
+                <template #default="{ row }">
+                  <span>{{ row.durationMs }}ms</span>
+                </template>
+              </el-table-column>
+            </el-table>
           </div>
         </el-dialog>
 
@@ -401,7 +532,7 @@
 <script setup>
 import {computed, onMounted, reactive, ref, watch, defineOptions} from 'vue'
 import {Icon} from "@iconify/vue";
-import {resetPassword, userDelete, setAvatar, deleteAvatar, mcpTokenList, mcpTokenCreate, mcpTokenDelete} from "@/request/my.js";
+import {resetPassword, userDelete, setAvatar, deleteAvatar, mcpTokenList, mcpTokenCreate, mcpTokenDelete, mcpAuditConfigGet, mcpAuditConfigSet, mcpAuditLogsList, mcpAuditLogsClear} from "@/request/my.js";
 import {cvtR2Url} from "@/utils/convert.js";
 import {useUserStore} from "@/store/user.js";
 import router from "@/router/index.js";
@@ -412,6 +543,7 @@ import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 import ThemeSelector from "@/components/theme-selector/index.vue";
 import AvatarCropper from "@/components/avatar-cropper/index.vue";
+import {ACCENT_PRESETS, DEFAULT_ACCENT_COLOR, isCustomHexAccent} from "@/utils/theme-color.js";
 import QRCode from "qrcode";
 import {totpStatus, totpSetup, totpEnable, totpDisable} from "@/request/totp.js";
 import {PUSH_STATE, clearLocalPush, disablePush, enablePush, getPushState, getPushShowEmail, setPushShowEmail} from "@/push/push.js";
@@ -431,6 +563,28 @@ const avatarInputRef = ref(null)
 const avatarLoading = ref(false)
 
 const avatarLoadError = ref(false)
+
+const accentPresets = ACCENT_PRESETS
+const activeAccentId = computed(() => uiStore.accentColor || DEFAULT_ACCENT_COLOR)
+const isCustomAccentActive = computed(() => isCustomHexAccent(activeAccentId.value))
+const customAccentHex = computed(() => (isCustomAccentActive.value ? activeAccentId.value : '#2563EB'))
+const currentAccentLabel = computed(() => {
+  const matched = accentPresets.find(item => item.id === activeAccentId.value)
+  if (matched) return t(matched.labelKey)
+  if (isCustomAccentActive.value) return `${t('accentCustom')} ${activeAccentId.value.toUpperCase()}`
+  return t('accentBlue')
+})
+
+function selectAccentColor(value) {
+  uiStore.accentColor = value || DEFAULT_ACCENT_COLOR
+}
+
+function onCustomAccentInput(event) {
+  const val = String(event?.target?.value || '').trim().toUpperCase()
+  if (isCustomHexAccent(val)) {
+    uiStore.accentColor = val
+  }
+}
 const userAvatarUrl = computed(() => {
   return userStore.user.avatar ? cvtR2Url(userStore.user.avatar) : ''
 })
@@ -547,8 +701,18 @@ const mcpLoading = ref(false)
 const mcpDeletingId = ref(null)
 const mcpCreateShow = ref(false)
 const mcpTokenName = ref('')
+const mcpTokenScope = ref('read_write')
 const mcpResultShow = ref(false)
 const createdMcpToken = ref('')
+const mcpAuditEnabled = ref(false)
+const mcpAuditSwitching = ref(false)
+const mcpAuditShow = ref(false)
+const mcpAuditLoading = ref(false)
+const mcpAuditClearing = ref(false)
+const mcpAuditLogs = ref([])
+const mcpAuditTotal = ref(0)
+const mcpAuditStatusFilter = ref('')
+const mcpAuditToolFilter = ref('')
 
 const mcpEndpointUrl = computed(() => {
   const base = import.meta.env.VITE_BASE_URL || '/api'
@@ -596,6 +760,7 @@ async function loadMcpTokens() {
 
 function openCreateMcpToken() {
   mcpTokenName.value = ''
+  mcpTokenScope.value = 'read_write'
   mcpCreateShow.value = true
 }
 
@@ -603,12 +768,13 @@ async function confirmCreateMcpToken() {
   if (mcpLoading.value) return
   mcpLoading.value = true
   try {
-    const res = await mcpTokenCreate(mcpTokenName.value.trim() || 'AI MCP')
+    const res = await mcpTokenCreate(mcpTokenName.value.trim() || 'AI MCP', mcpTokenScope.value)
     createdMcpToken.value = res.token
     mcpTokens.value.unshift({
       tokenId: res.tokenId,
       name: res.name,
       tokenPrefix: res.tokenPrefix,
+      scope: res.scope || 'read_write',
       createTime: res.createTime,
       lastUsedTime: res.lastUsedTime
     })
@@ -617,6 +783,77 @@ async function confirmCreateMcpToken() {
   } finally {
     mcpLoading.value = false
   }
+}
+
+async function loadMcpAuditConfig() {
+  try {
+    const res = await mcpAuditConfigGet()
+    mcpAuditEnabled.value = Boolean(res?.enabled)
+  } catch {
+    mcpAuditEnabled.value = false
+  }
+}
+
+async function toggleMcpAudit(val) {
+  if (mcpAuditSwitching.value) return
+  mcpAuditSwitching.value = true
+  try {
+    const res = await mcpAuditConfigSet(Boolean(val))
+    mcpAuditEnabled.value = Boolean(res?.enabled)
+    ElMessage({
+      message: mcpAuditEnabled.value ? t('mcpAuditEnabledMsg') : t('mcpAuditDisabledMsg'),
+      type: 'success',
+      plain: true,
+    })
+  } catch {
+    mcpAuditEnabled.value = !val
+  } finally {
+    mcpAuditSwitching.value = false
+  }
+}
+
+async function loadMcpAuditLogs() {
+  mcpAuditLoading.value = true
+  try {
+    const params = { limit: 100 }
+    if (mcpAuditStatusFilter.value !== '') params.status = mcpAuditStatusFilter.value
+    if (mcpAuditToolFilter.value.trim()) params.toolName = mcpAuditToolFilter.value.trim()
+    const res = await mcpAuditLogsList(params)
+    mcpAuditLogs.value = res?.list || []
+    mcpAuditTotal.value = Number(res?.total || 0)
+  } catch {
+    mcpAuditLogs.value = []
+    mcpAuditTotal.value = 0
+  } finally {
+    mcpAuditLoading.value = false
+  }
+}
+
+function openMcpAuditDialog() {
+  mcpAuditShow.value = true
+  loadMcpAuditLogs()
+}
+
+function handleClearMcpAuditLogs() {
+  ElMessageBox.confirm(t('mcpAuditClearConfirm'), {
+    confirmButtonText: t('confirm'),
+    cancelButtonText: t('cancel'),
+    type: 'warning',
+  }).then(async () => {
+    mcpAuditClearing.value = true
+    try {
+      await mcpAuditLogsClear()
+      mcpAuditLogs.value = []
+      mcpAuditTotal.value = 0
+      ElMessage({
+        message: t('mcpAuditClearSuccess'),
+        type: 'success',
+        plain: true,
+      })
+    } finally {
+      mcpAuditClearing.value = false
+    }
+  }).catch(() => {})
 }
 
 function removeMcpToken(item) {
@@ -834,6 +1071,7 @@ onMounted(async () => {
   loadPasskeys()
   loadTotpStatus()
   loadMcpTokens()
+  loadMcpAuditConfig()
 })
 
 // 不能在 enablePush 之前 await 任何东西：iOS 要求权限弹窗由点击直接触发。
@@ -1075,12 +1313,11 @@ function submitPwd() {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 0 18px;
-  border-bottom: 1px solid var(--light-border-color);
+  padding: 12px 0 4px;
 
   @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0 2px;
   }
 }
 
@@ -1090,6 +1327,10 @@ function submitPwd() {
   gap: 16px;
   min-width: 0;
   flex: 1;
+
+  @media (max-width: 600px) {
+    gap: 12px;
+  }
 }
 
 .setting-avatar {
@@ -1106,13 +1347,19 @@ function submitPwd() {
   font-size: 22px;
   font-weight: 700;
   color: var(--el-color-primary);
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.18));
-  border: 2px solid rgba(37, 99, 235, 0.22);
+  background: rgba(var(--accent-rgb), 0.14);
+  border: 2px solid rgba(var(--accent-rgb), 0.28);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  @media (max-width: 600px) {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
 
   &:hover {
     transform: scale(1.03);
-    box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.35);
+    box-shadow: 0 8px 20px -6px rgba(var(--accent-rgb), 0.35);
 
     .avatar-hover-mask {
       opacity: 1;
@@ -1162,10 +1409,19 @@ function submitPwd() {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 260px;
+
+  @media (max-width: 600px) {
+    font-size: 15px;
+    max-width: 100%;
+  }
 }
 
 .name-input {
   width: 170px;
+
+  @media (max-width: 600px) {
+    width: 125px;
+  }
 }
 
 .inline-edit-btn {
@@ -1177,12 +1433,12 @@ function submitPwd() {
   font-size: 12px;
   font-weight: 500;
   color: var(--el-color-primary);
-  background: rgba(37, 99, 235, 0.08);
+  background: rgba(var(--accent-rgb), 0.1);
   cursor: pointer;
   transition: background-color 0.15s ease;
 
   &:hover {
-    background: rgba(37, 99, 235, 0.15);
+    background: rgba(var(--accent-rgb), 0.18);
   }
 }
 
@@ -1199,6 +1455,16 @@ function submitPwd() {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
 }
 
 .avatar-file-input {
@@ -1255,7 +1521,53 @@ function submitPwd() {
   border-bottom: 1px solid var(--light-border-color);
 }
 
-/* 通行密钥 */
+/* 安全设置（通行密钥 + 两步验证） */
+.security-section {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--light-border-color);
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+}
+
+.security-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+
+  &.no-bottom-gap {
+    margin-bottom: 0;
+  }
+}
+
+.security-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.security-sub-icon {
+  color: var(--el-color-primary);
+  flex-shrink: 0;
+}
+
+.security-section-desc {
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--secondary-text-color);
+
+  &.no-bottom-gap {
+    margin-bottom: 0;
+  }
+}
+
 .section-desc {
   padding-top: 12px;
   margin-bottom: 14px;
@@ -1288,7 +1600,7 @@ function submitPwd() {
   align-items: center;
   justify-content: center;
   color: var(--el-color-primary);
-  background: rgba(37, 99, 235, 0.1);
+  background: rgba(var(--accent-rgb), 0.12);
   flex-shrink: 0;
 }
 
@@ -1314,7 +1626,7 @@ function submitPwd() {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 18px 16px;
+  padding: 14px 16px;
   border-radius: 12px;
   border: 1px dashed var(--light-border-color);
   background: var(--extra-light-fill);
@@ -1429,8 +1741,87 @@ function submitPwd() {
 /* 新邮件通知子开关 */
 .push-sub-row {
   padding-left: 16px;
-  border-left: 2px solid rgba(37, 99, 235, 0.28);
+  border-left: 2px solid rgba(var(--accent-rgb), 0.32);
   margin-top: -2px;
+}
+
+.accent-block {
+  padding-top: 14px;
+  border-top: 1px solid var(--light-border-color);
+}
+
+.accent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.accent-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.accent-current-label {
+  font-size: 12.5px;
+  color: var(--secondary-text-color);
+}
+
+.accent-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 11px;
+
+  @media (max-width: 767px) {
+    gap: 9px;
+  }
+}
+
+.accent-swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  transition: transform 0.16s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    transform: scale(1.08);
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &.active {
+    box-shadow: 0 0 0 2px var(--el-bg-color), 0 0 0 4px var(--swatch-color, var(--el-color-primary));
+  }
+}
+
+.accent-swatch-custom {
+  background: conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.accent-color-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
 }
 
 /* 两步验证 (2FA) */
@@ -1509,5 +1900,89 @@ function submitPwd() {
   letter-spacing: 0.06em;
   color: var(--el-text-color-primary);
   word-break: break-all;
+}
+
+.mcp-audit-row {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--light-border-color);
+}
+
+.mcp-audit-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mcp-scope-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.mcp-scope-label {
+  font-size: 13px;
+  color: var(--secondary-text-color);
+}
+
+.mcp-audit-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mcp-audit-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mcp-audit-tip {
+  font-size: 12.5px;
+  color: var(--secondary-text-color);
+}
+
+.mcp-audit-toolbar-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .box {
+    padding-bottom: calc(96px + var(--safe-bottom)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .mcp-endpoint-box {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mcp-endpoint-url {
+    width: 100%;
+    word-break: break-all;
+  }
+
+  .mcp-audit-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .mcp-audit-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mcp-audit-toolbar-btns {
+    width: 100%;
+  }
 }
 </style>

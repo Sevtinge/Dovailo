@@ -66,16 +66,25 @@ const starService = {
 
 		if (full) {
 			const emailIds = list.map(item => item.emailId);
-			const attsList = await attService.selectByEmailIds(c, emailIds);
-			list.forEach(emailRow => {
-				emailRow.attList = attsList.filter(attsRow => attsRow.emailId === emailRow.emailId);
-			});
+			const attsList = emailIds.length ? await attService.selectByEmailIds(c, emailIds) : [];
+			const attMap = new Map();
+			for (const attRow of attsList) {
+				let bucket = attMap.get(attRow.emailId);
+				if (!bucket) {
+					bucket = [];
+					attMap.set(attRow.emailId, bucket);
+				}
+				bucket.push(attRow);
+			}
+			for (const emailRow of list) {
+				emailRow.attList = attMap.get(emailRow.emailId) || [];
+			}
 		} else {
-			list.forEach(emailRow => {
+			for (const emailRow of list) {
 				emailRow.listText = emailService.toListText(emailRow);
 				delete emailRow.text;
 				delete emailRow.content;
-			});
+			}
 		}
 
 		return { list };

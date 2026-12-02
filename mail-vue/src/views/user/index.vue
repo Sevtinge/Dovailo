@@ -22,9 +22,10 @@
             v-if="params.timeSort === 1" width="28" height="28"/>
       <Icon class="icon" @click="changeTimeSort" icon="material-symbols-light:timer-arrow-up-outline" v-else width="28"
             height="28"/>
-      <Icon class="icon" icon="ion:reload" width="18" height="18" @click="refresh"/>
+      <Icon class="icon mobile-hide-refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
       <Icon class="icon" icon="uiw:delete" width="16" height="16" @click="delUser"/>
     </div>
+    <PullRefresh class="ptr-wrap" :on-refresh="pullRefresh">
     <el-scrollbar ref="scrollbarRef" class="scrollbar">
       <div>
         <div class="loading" :class="tableLoading ? 'loading-show' : 'loading-hide'"
@@ -94,7 +95,7 @@
           <el-table-column :label="$t('tabSetting')" :width="settingWidth">
             <template #default="props">
               <el-button size="small" type="primary" v-if="(props.row.type === 0 && userStore.user.type !== 0)" >{{ $t('action') }}</el-button>
-              <el-dropdown v-else >
+              <el-dropdown v-else trigger="click" placement="bottom-end">
                 <el-button size="small" type="primary">{{ $t('action') }}</el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
@@ -143,6 +144,7 @@
         </div>
       </div>
     </el-scrollbar>
+    </PullRefresh>
     <el-dialog class="dialog" v-model="setPwdShow" :title="$t('changePassword')" @closed="resetUserForm">
       <div class="dialog-box">
         <el-input v-model="userForm.password" type="password" :placeholder="$t('newPassword')" autocomplete="off" @keyup.enter="updatePwd">
@@ -393,6 +395,7 @@ import {
 import {roleSelectUse} from "@/request/role.js";
 import {Icon} from "@iconify/vue";
 import loading from "@/components/loading/index.vue";
+import PullRefresh from "@/components/pull-refresh/index.vue";
 import {tzDayjs} from "@/utils/day.js";
 import {useSettingStore} from "@/store/setting.js";
 import {isEmail} from "@/utils/verify-utils.js";
@@ -1006,6 +1009,20 @@ function refresh() {
   })
 }
 
+function pullRefresh() {
+  params.email = ''
+  params.num = 1
+  params.status = -1
+  params.timeSort = 0
+  return Promise.all([
+    getUserList(false),
+    roleSelectUse().then(list => {
+      roleList.length = 0
+      roleList.push(...list)
+    })
+  ])
+}
+
 function changeTimeSort() {
   params.num = 1
   params.timeSort = params.timeSort ? 0 : 1
@@ -1031,7 +1048,7 @@ function getUserList(loading = true) {
     delete newParams.status
     newParams.isDel = 1
   }
-  userList(newParams).then(data => {
+  return userList(newParams).then(data => {
     users.value = data.list.map(item => ({...item, checkedClass: ''}))
     total.value = data.total
     scrollbarRef.value?.setScrollTop(0);
@@ -1090,6 +1107,14 @@ function adjustWidth() {
 .user-box {
   overflow: hidden;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.ptr-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
 }
 
 :deep(.el-dialog) {
@@ -1111,6 +1136,7 @@ function adjustWidth() {
 }
 
 .header-actions {
+  flex-shrink: 0;
   padding: 9px 15px;
   display: flex;
   gap: 15px;
@@ -1157,9 +1183,12 @@ function adjustWidth() {
 .scrollbar {
   width: 100%;
   overflow: auto;
-  height: calc(100% - 50px);
-  @media (max-width: 464px) {
-    height: calc(100% - 90px);
+  height: 100%;
+
+  @media (max-width: 767px) {
+    :deep(.el-scrollbar__view) {
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
   }
 }
 

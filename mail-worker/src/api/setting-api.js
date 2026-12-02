@@ -1,6 +1,7 @@
 import app from '../hono/hono';
 import result from '../model/result';
 import settingService from '../service/setting-service';
+import aiService from '../service/ai-service';
 import userContext from "../security/user-context";
 
 app.put('/setting/set', async (c) => {
@@ -32,4 +33,9 @@ app.put('/setting/setBlacklist', async (c) => {
 	const setting = await settingService.setBlacklist(c, await c.req.json());
 	return c.json(result.ok(setting));
 })
+
+app.post('/setting/testAi', async (c) => {
+	const data = await aiService.testAiConfig(c, await c.req.json());
+	return c.json(result.ok(data));
+});
 

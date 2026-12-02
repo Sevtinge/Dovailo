@@ -2,8 +2,9 @@
   <div class="perm-box">
     <div class="header-actions">
       <Icon class="icon" icon="ion:add-outline" width="23" height="23" @click="openAddRole"/>
-      <Icon class="icon" icon="ion:reload" width="18" height="18" @click="refresh"/>
+      <Icon class="icon mobile-hide-refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
     </div>
+    <PullRefresh class="ptr-wrap" :on-refresh="pullRefresh">
     <el-scrollbar class="perm-scrollbar">
       <div class="loading" :class="tableLoading ? 'loading-show' : 'loading-hide'"
            :style="first ? 'background: transparent' : ''">
@@ -47,6 +48,7 @@
         </el-table-column>
       </el-table>
     </el-scrollbar>
+    </PullRefresh>
     <el-dialog top="5vh" class="dialog" v-model="roleFormShow" @closed="resetForm">
       <template #header>
         <span style="font-size: 18px">{{ dialogType.title }}</span>
@@ -147,6 +149,7 @@ import {Icon} from "@iconify/vue";
 import {defineOptions, nextTick, reactive, ref} from "vue";
 import {roleAdd, roleDelete, rolePermTree, roleRoleList, roleSet, roleSetDef} from "@/request/role.js";
 import loading from '@/components/loading/index.vue';
+import PullRefresh from '@/components/pull-refresh/index.vue';
 import {useRoleStore} from "@/store/role.js";
 import {useUserStore} from "@/store/user.js";
 import {useSettingStore} from "@/store/setting.js";
@@ -388,8 +391,12 @@ function refresh() {
   getRoleList()
 }
 
+function pullRefresh() {
+  return getRoleList()
+}
+
 function getRoleList() {
-  roleRoleList().then(list => {
+  return roleRoleList().then(list => {
     roles.value = list
   }).finally(() => {
     tableLoading.value = false
@@ -420,6 +427,13 @@ window.onresize = () => {
   height: 100%;
   overflow: hidden;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .ptr-wrap {
+    flex: 1;
+    min-height: 0;
+  }
 
   .perm-scrollbar {
     height: 100%;
@@ -440,6 +454,7 @@ window.onresize = () => {
 }
 
 .header-actions {
+  flex-shrink: 0;
   padding: 9px 15px;
   display: flex;
   align-items: center;
@@ -543,6 +558,11 @@ window.onresize = () => {
 
 :deep(.el-scrollbar__view) {
   height: 100%;
+  @media (max-width: 767px) {
+    height: auto;
+    min-height: 100%;
+    padding-bottom: calc(88px + var(--safe-bottom));
+  }
 }
 
 .btn {

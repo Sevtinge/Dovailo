@@ -2,8 +2,9 @@
   <div class="account-box">
     <div class="head-opt">
       <Icon v-perm="'account:add'" class="icon add" icon="ion:add-outline" width="23" height="23" @click="add"/>
-      <Icon class="icon refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
+      <Icon class="icon refresh mobile-hide-refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
     </div>
+    <PullRefresh class="account-ptr" :on-refresh="pullRefresh">
     <el-scrollbar class="scrollbar" ref="scrollbarRef">
       <div v-infinite-scroll="getAccountList" :infinite-scroll-distance="600" :infinite-scroll-immediate="false">
         <el-card class="item" :class="itemBg(item.accountId)" v-for="(item, index) in accounts" :key="item.accountId"
@@ -37,12 +38,10 @@
                   <Icon icon="fluent:settings-24-filled" width="21" height="21" color="#909399"/>
                 </span>
               </el-tooltip>
-              <el-dropdown v-else>
-                <el-tooltip effect="dark" :content="$t('mailboxSettingTip')" placement="bottom" :show-after="250">
-                  <span class="opt-icon-wrap">
-                    <Icon icon="fluent:settings-24-filled" width="21" height="21" color="#909399"/>
-                  </span>
-                </el-tooltip>
+              <el-dropdown v-else trigger="click" placement="bottom-end">
+                <span class="opt-icon-wrap" role="button" tabindex="0" :title="$t('mailboxSettingTip')" :aria-label="$t('mailboxSettingTip')">
+                  <Icon icon="fluent:settings-24-filled" width="21" height="21" color="#909399"/>
+                </span>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="hasPerm('email:send')" @click="openSetName(item)">{{ $t('rename') }}</el-dropdown-item>
@@ -96,6 +95,7 @@
       </div>
 
     </el-scrollbar>
+    </PullRefresh>
     <el-dialog v-model="showAdd" :title="$t('addAccount')">
       <div class="container">
         <el-input v-model="addForm.email" ref="addRef" type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
@@ -170,6 +170,7 @@ import {hasPerm} from "@/perm/perm.js"
 import {useI18n} from "vue-i18n";
 import {AccountAllReceiveEnum} from "@/enums/account-enum.js";
 import {reloadTurnstileScript} from "@/utils/turnstile-script.js";
+import PullRefresh from "@/components/pull-refresh/index.vue";
 
 const {t} = useI18n();
 const userStore = useUserStore();
@@ -391,6 +392,23 @@ function refresh() {
   unreadStore.refresh()?.catch(err => console.error(err))
 }
 
+async function pullRefresh() {
+  if (loading.value || followLoading.value) {
+    return
+  }
+  const list = await accountList(0, queryParams.size, null)
+  queryParams.accountId = 0
+  queryParams.lastSort = null
+  noLoading.value = list.length < queryParams.size
+  accounts.splice(0, accounts.length, ...list)
+  if (accounts.length > 0 && !accounts.some(a => a.accountId === accountStore.currentAccountId)) {
+    accountStore.currentAccount = accounts[0]
+  }
+  first = false
+  scrollbarRef.value?.setScrollTop?.(0)
+  await unreadStore.refresh()?.catch(err => console.error(err))
+}
+
 function changeAccount(account) {
   accountStore.currentAccountId = account.accountId
   accountStore.currentAccount = account
@@ -577,11 +595,14 @@ path[fill="#ffdda1"] {
 <style scoped lang="scss">
 .account-box {
   border-right: 1px solid var(--light-border-color) !important;
-  background-color: var(--extra-light-fill);
+  background-color: var(--account-panel-background);
   height: 100%;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 
   .head-opt {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -589,6 +610,12 @@ path[fill="#ffdda1"] {
     box-shadow: var(--header-actions-border);
     padding: 0 12px;
     background: var(--el-bg-color);
+
+    @media (max-width: 767px), (display-mode: standalone) and (pointer: coarse) {
+      &:not(:has(.add)) {
+        display: none;
+      }
+    }
 
     .icon {
       cursor: pointer;
@@ -612,12 +639,18 @@ path[fill="#ffdda1"] {
     }
   }
 
+  .account-ptr {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+
   .scrollbar {
     width: 100%;
-    height: calc(100% - 40px);
+    height: 100%;
     overflow: auto;
     @media (max-width: 767px) {
-      height: calc(100% - 98px);
+      padding-bottom: calc(88px + var(--safe-bottom));
     }
 
     .empty {
@@ -643,7 +676,7 @@ path[fill="#ffdda1"] {
   }
 
   .item {
-    background-color: var(--el-bg-color);
+    background-color: var(--account-card-background);
     border-radius: 12px;
     border: 1px solid var(--light-border-color);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -653,7 +686,7 @@ path[fill="#ffdda1"] {
     transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 
     &:hover {
-      border-color: rgba(37, 99, 235, 0.28);
+      border-color: rgba(var(--accent-rgb), 0.28);
       box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
     }
 
@@ -679,7 +712,7 @@ path[fill="#ffdda1"] {
         height: 20px;
         padding: 0 6px;
         border-radius: 999px;
-        background: linear-gradient(135deg, #38bdf8, #2563eb);
+        background: var(--dovailo-badge-grad);
         color: #fff;
         font-size: 11.5px;
         font-weight: 700;
@@ -709,12 +742,14 @@ path[fill="#ffdda1"] {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 6px;
-        padding: 2px;
+        border-radius: 8px;
+        padding: 4px;
+        min-width: 30px;
+        min-height: 30px;
         transition: background-color 0.15s ease, transform 0.15s ease;
 
         &:hover {
-          background: rgba(37, 99, 235, 0.08);
+          background: rgba(var(--accent-rgb), 0.08);
           transform: translateY(-1px);
         }
 
@@ -741,12 +776,12 @@ path[fill="#ffdda1"] {
 
   .item-choose {
     background: var(--choose-account-background);
-    border-color: rgba(37, 99, 235, 0.38);
-    box-shadow: 0 4px 14px -6px rgba(37, 99, 235, 0.25);
+    border-color: rgba(var(--accent-rgb), 0.38);
+    box-shadow: 0 4px 14px -6px rgba(var(--accent-rgb), 0.25);
 
     .account {
       font-weight: 600;
-      color: var(--el-color-primary);
+      color: var(--accent-active-text);
     }
   }
 }

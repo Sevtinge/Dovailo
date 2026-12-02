@@ -20,6 +20,27 @@ app.delete('/my/mcpTokens', async (c) => {
 	return c.json(result.ok());
 });
 
+app.get('/my/mcpAuditConfig', async (c) => {
+	const data = await mcpService.getAuditConfig(c, userContext.getUserId(c));
+	return c.json(result.ok(data));
+});
+
+app.put('/my/mcpAuditConfig', async (c) => {
+	const body = await c.req.json();
+	const data = await mcpService.setAuditConfig(c, Boolean(body?.enabled), userContext.getUserId(c));
+	return c.json(result.ok(data));
+});
+
+app.get('/my/mcpAuditLogs', async (c) => {
+	const data = await mcpService.listAuditLogs(c, c.req.query(), userContext.getUserId(c));
+	return c.json(result.ok(data));
+});
+
+app.delete('/my/mcpAuditLogs', async (c) => {
+	await mcpService.clearAuditLogs(c, userContext.getUserId(c));
+	return c.json(result.ok());
+});
+
 // Public Remote MCP Streamable HTTP endpoint (Bearer token auth)
 app.post('/mcp', async (c) => {
 	const userRow = await mcpService.authenticate(c);

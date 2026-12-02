@@ -8,6 +8,7 @@ import { useI18n } from "vue-i18n";
 import { onBeforeUnmount, onMounted, watch } from "vue";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
+import {applyAccentColor, DEFAULT_ACCENT_COLOR} from "@/utils/theme-color.js";
 const settingStore = useSettingStore()
 const uiStore = useUiStore()
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
@@ -20,10 +21,9 @@ const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
 function applyResolvedDark(nextIsDark) {
   document.documentElement.classList.toggle('dark', nextIsDark)
-  const isMobile = !window.matchMedia('(pointer: fine) and (hover: hover)').matches
   document.getElementById('theme-color-meta')?.setAttribute(
     'content',
-    nextIsDark ? (isMobile ? '#141414' : '#0A0A0A') : (isMobile ? '#0F172A' : '#F4F7FB')
+    nextIsDark ? '#141414' : '#FFFFFF'
   )
   uiStore.dark = nextIsDark
 }
@@ -38,11 +38,23 @@ onMounted(() => {
   if (!uiStore.themeMode) {
     uiStore.themeMode = uiStore.dark ? 'dark' : 'light'
   }
+  if (!uiStore.accentColor) {
+    uiStore.accentColor = DEFAULT_ACCENT_COLOR
+  }
   if (uiStore.themeMode === 'auto') {
     applyResolvedDark(darkMediaQuery.matches)
   }
+  applyAccentColor(uiStore.accentColor, uiStore.dark)
   darkMediaQuery.addEventListener('change', handleSystemThemeChange)
 })
+
+watch(
+  () => [uiStore.accentColor, uiStore.dark],
+  ([accent, isDark]) => {
+    applyAccentColor(accent || DEFAULT_ACCENT_COLOR, Boolean(isDark))
+  },
+  { immediate: true }
+)
 
 onBeforeUnmount(() => {
   darkMediaQuery.removeEventListener('change', handleSystemThemeChange)

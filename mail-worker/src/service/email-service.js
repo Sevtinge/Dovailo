@@ -29,9 +29,14 @@ import forwardMime from '../utils/forward-mime';
 import verifyUtils from '../utils/verify-utils';
 import { notifyMailWsFromContext } from '../websocket/notify';
 import { notifyMailPushFromContext } from '../push/notify';
+import r2Service from './r2-service';
+import permService from './perm-service';
+import { buildEml, buildEmlFilename, parseAuthResults } from '../utils/eml-utils';
 
 const TRASH_RETENTION_DAYS = 7;
+const MAX_DOWNLOAD_ATT_TOTAL_BYTES = 25 * 1024 * 1024;
 let deleteTimeColumnReady = false;
+let rawHeadersColumnReady = false;
 
 function parseEmailIdList(emailIds) {
 	const list = Array.isArray(emailIds) ? emailIds : String(emailIds || '').split(',');
@@ -40,7 +45,22 @@ function parseEmailIdList(emailIds) {
 
 const emailService = {
 
+	async ensureRawHeadersColumn(c) {
+		if (rawHeadersColumnReady) return;
+		try {
+			await c.env.db.prepare(`ALTER TABLE email ADD COLUMN raw_headers TEXT NOT NULL DEFAULT '';`).run();
+		} catch (e) {
+			const msg = String(e?.message || e?.cause?.message || '');
+			if (!msg.includes('duplicate column') && !msg.includes('no such table')) {
+				console.warn('ensureRawHeadersColumn:', msg);
+				throw e;
+			}
+		}
+		rawHeadersColumnReady = true;
+	},
+
 	async ensureDeleteTimeColumn(c) {
+		await this.ensureRawHeadersColumn(c);
 		if (deleteTimeColumnReady) return;
 		try {
 			await c.env.db.prepare(`ALTER TABLE email ADD COLUMN delete_time TEXT NOT NULL DEFAULT '';`).run();
@@ -189,10 +209,9 @@ const emailService = {
 
 		let [list, totalRow, latestEmail] = await Promise.all([listQuery, totalQuery, latestEmailQuery]);
 
-		list = list.map(item => ({
-			...item,
-			isStar: item.starId != null ? 1 : 0
-		}));
+		for (const item of list) {
+			item.isStar = item.starId != null ? 1 : 0;
+		}
 
 		if (full) {
 			await this.emailAddAtt(c, list);
@@ -212,8 +231,8 @@ const emailService = {
 	},
 
 	toListText(item) {
-		const raw = emailUtils.formatText(item.text) || emailUtils.htmlToText(item.content);
-		return raw.replace(/\s+/g, ' ').trim().slice(0, EMAIL_LIST_TEXT_LEN);
+		return emailUtils.formatListText(item.text, EMAIL_LIST_TEXT_LEN)
+			|| emailUtils.htmlToListText(item.content, EMAIL_LIST_TEXT_LEN);
 	},
 
 	applyListText(list) {
@@ -445,10 +464,9 @@ const emailService = {
 
 		let [list, totalRow] = await Promise.all([listQuery, totalQuery]);
 
-		list = list.map(item => ({
-			...item,
-			isStar: item.starId != null ? 1 : 0
-		}));
+		for (const item of list) {
+			item.isStar = item.starId != null ? 1 : 0;
+		}
 
 		if (full) {
 			await this.emailAddAtt(c, list);
@@ -1532,11 +1550,19 @@ const emailService = {
 		if (emailIds.length > 0) {
 
 			const attList = await attService.selectByEmailIds(c, emailIds);
+			const attMap = new Map();
+			for (const attRow of attList) {
+				let bucket = attMap.get(attRow.emailId);
+				if (!bucket) {
+					bucket = [];
+					attMap.set(attRow.emailId, bucket);
+				}
+				bucket.push(attRow);
+			}
 
-			list.forEach(emailRow => {
-				const atts = attList.filter(attRow => attRow.emailId === emailRow.emailId);
-				emailRow.attList = atts;
-			});
+			for (const emailRow of list) {
+				emailRow.attList = attMap.get(emailRow.emailId) || [];
+			}
 		}
 	},
 
@@ -1732,6 +1758,102 @@ const emailService = {
 	async read(c, params, userId) {
 		const { emailIds } = params;
 		await orm(c).update(email).set({ unread: emailConst.unread.READ }).where(and(eq(email.userId, userId), inArray(email.emailId, emailIds)));
+	},
+
+	async loadEmailForExport(c, emailId, userId) {
+		await this.ensureDeleteTimeColumn(c);
+		const id = Number(emailId);
+		if (!Number.isInteger(id) || id <= 0) {
+			throw new BizError(t('notEmail'), 400);
+		}
+
+		const row = await orm(c).select().from(email).where(eq(email.emailId, id)).get();
+		if (!row || row.status === emailConst.status.SAVING) {
+			throw new BizError(t('notEmail'), 404);
+		}
+
+		if (row.userId !== userId) {
+			const isAdmin = c.get?.('user')?.email === c.env?.admin;
+			let allowed = isAdmin;
+			if (!allowed) {
+				const permKeys = await permService.userPermKeys(c, userId);
+				allowed = Array.isArray(permKeys) && permKeys.includes('all-email:query');
+			}
+			if (!allowed) {
+				throw new BizError(t('unauthorized'), 403);
+			}
+		}
+
+		// D1 DQS guard: if raw_headers somehow came back as literal column name
+		if (row.rawHeaders === 'raw_headers') {
+			row.rawHeaders = '';
+		}
+
+		return row;
+	},
+
+	async getRaw(c, params, userId) {
+		const row = await this.loadEmailForExport(c, params?.emailId, userId);
+		const atts = await orm(c).select().from(att).where(eq(att.emailId, row.emailId)).all();
+		const hasOriginalHeaders = Boolean(row.rawHeaders && row.rawHeaders.trim());
+		const rawEml = buildEml(row, []);
+		const headerEndIdx = rawEml.indexOf('\r\n\r\n');
+		const effectiveHeaders = hasOriginalHeaders
+			? row.rawHeaders
+			: (headerEndIdx > -1 ? rawEml.slice(0, headerEndIdx) : rawEml);
+
+		return {
+			emailId: row.emailId,
+			messageId: row.messageId || '',
+			createTime: row.createTime || '',
+			from: row.name ? `${row.name} <${row.sendEmail || ''}>` : (row.sendEmail || ''),
+			to: row.toEmail || '',
+			subject: row.subject || '',
+			hasOriginalHeaders,
+			authResults: parseAuthResults(row.rawHeaders || ''),
+			rawHeaders: effectiveHeaders,
+			rawEml,
+			filename: buildEmlFilename(row),
+			attachmentCount: atts.filter(a => a.type === attConst.type.ATT).length
+		};
+	},
+
+	async downloadEml(c, params, userId) {
+		const row = await this.loadEmailForExport(c, params?.emailId, userId);
+		const atts = await orm(c).select().from(att).where(eq(att.emailId, row.emailId)).all();
+		const attachmentParts = [];
+		let totalBytes = 0;
+
+		for (const item of atts) {
+			if (!item.key) continue;
+			const estimatedSize = Number(item.size) || 0;
+			if (totalBytes + estimatedSize > MAX_DOWNLOAD_ATT_TOTAL_BYTES) {
+				continue;
+			}
+			try {
+				const resp = await r2Service.toObjResp(c, item.key);
+				if (!resp) continue;
+				const bytes = new Uint8Array(await resp.arrayBuffer());
+				if (totalBytes + bytes.byteLength > MAX_DOWNLOAD_ATT_TOTAL_BYTES) {
+					continue;
+				}
+				totalBytes += bytes.byteLength;
+				attachmentParts.push({
+					filename: item.filename || 'attachment',
+					mimeType: item.mimeType || 'application/octet-stream',
+					contentId: item.contentId || '',
+					disposition: item.disposition || (item.contentId ? 'inline' : 'attachment'),
+					bytes
+				});
+			} catch (e) {
+				console.warn('downloadEml skip attachment:', item.key, e?.message || e);
+			}
+		}
+
+		return {
+			eml: buildEml(row, attachmentParts),
+			filename: buildEmlFilename(row)
+		};
 	}
 };
 

@@ -1,134 +1,124 @@
-<p align="center">
-    <img src="doc/demo/logo.png" width="96px" alt="Dovailo" />
-    <h1 align="center">Dovailo</h1>
-    <p align="center"><strong>Swift as a carrier dove, light as the cloud — an all-in-one Serverless email platform powered by Cloudflare</strong></p>
-    <p align="center">
-        <a href="https://www.cloudflare.com/" target="_blank">
-            <img src="https://img.shields.io/badge/Cloudflare-F38020?labelColor=F38020&amp;color=F38020&amp;logo=cloudflare&amp;logoColor=white" alt="Cloudflare" />
-        </a>
-        <a href="https://github.com/Dovailo/Dovailo/releases" target="_blank">
-            <img src="https://img.shields.io/github/v/release/Dovailo/Dovailo?logo=github&amp;logoColor=white" alt="Releases" />
-        </a>
-        <a href="https://github.com/Dovailo/Dovailo/stargazers" target="_blank">
-            <img src="https://img.shields.io/github/stars/Dovailo/Dovailo?logo=github&amp;color=2563EB" alt="Stars" />
-        </a>
-        <a href="https://github.com/Dovailo/Dovailo/blob/main/LICENSE" target="_blank">
-            <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" />
-        </a>
-    </p>
-    <p align="center">
-        <a href="README.md">简体中文</a> | English | <a href="README-ja.md">日本語</a>
-    </p>
-    <p align="center">
-        <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Dovailo/Dovailo" target="_blank">
-            <img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" />
-        </a>
-    </p>
-</p>
+<div align="center">
+  <img src="doc/demo/logo.png" width="88" alt="Dovailo" />
+  <h1>Dovailo</h1>
+  <p><strong>Swift as a carrier dove, light as the cloud — an all-in-one Serverless email platform powered by Cloudflare</strong></p>
+  <p>
+    <a href="https://www.cloudflare.com/" target="_blank">
+      <img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers" />
+    </a>
+    <a href="https://github.com/Dovailo/Dovailo/releases" target="_blank">
+      <img src="https://img.shields.io/github/v/release/Dovailo/Dovailo?logo=github&logoColor=white" alt="Releases" />
+    </a>
+    <a href="https://github.com/Dovailo/Dovailo/stargazers" target="_blank">
+      <img src="https://img.shields.io/github/stars/Dovailo/Dovailo?logo=github&color=2563EB" alt="Stars" />
+    </a>
+    <a href="https://github.com/Dovailo/Dovailo/blob/main/LICENSE" target="_blank">
+      <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" />
+    </a>
+  </p>
+  <p>
+    <a href="README.md">简体中文</a> · English · <a href="README-ja.md">日本語</a>
+  </p>
+  <p>
+    <a href="#features">Features</a> ·
+    <a href="#quick-start">Quick Start</a> ·
+    <a href="#ai--mcp-integration">AI & MCP</a> ·
+    <a href="#local-development">Development</a> ·
+    <a href="doc/MIGRATION.md">Migration</a>
+  </p>
+  <p>
+    <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Dovailo/Dovailo" target="_blank">
+      <img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" />
+    </a>
+  </p>
+</div>
 
-## About
+---
 
-**Dovailo** blends **Dove** (carrier pigeon) and **Mail** — built with the vision that every message should glide across the cloud swiftly, reliably, and effortlessly.
-
-With just a single custom domain, you can create and manage multiple email addresses like a full-featured mail provider. Powered entirely by the **Cloudflare Workers** ecosystem, Dovailo lets you run a modern, responsive email service with minimal cost and zero servers to maintain.
+**Dovailo** blends **Dove** and **Mail**. With a single custom domain, you can run a modern, multi-mailbox email platform with zero servers to manage — built natively on Cloudflare Workers, D1, KV, R2, Durable Objects, and Workers AI.
 
 ## Showcase
 
-| ![](/doc/demo/en/demo.jpg)  | ![](/doc/demo/en/demo1.jpg) |
-|-----------------------------|-----------------------------|
+### Desktop
+
+| ![](/doc/demo/en/demo.jpg) | ![](/doc/demo/en/demo1.jpg) |
+| :---: | :---: |
 | ![](/doc/demo/en/demo2.jpg) | ![](/doc/demo/en/demo3.jpg) |
+
+### Mobile & WebApp
+
+| <img src="doc/demo/webapp-inbox-dark.png" width="200" alt="WebApp Dark Inbox" /> | <img src="doc/demo/webapp-inbox-light.png" width="200" alt="WebApp Light Multi-Select" /> | <img src="doc/demo/webapp-security.png" width="200" alt="Profile & Security Settings" /> | <img src="doc/demo/webapp-theme.png" width="200" alt="Theme & Custom Accent Colors" /> |
+| :---: | :---: | :---: | :---: |
+| Dark Inbox · Circular Brand Avatars & Liquid Glass Dock | Light Mode · Avatar Flip Multi-Select & Pull-to-Refresh | Profile · Unified Security & MCP Settings | Appearance · 8 Accent Presets & Custom Picker |
 
 ## Features
 
-- **🕊️ Serverless & Low-Cost**: Runs natively on Cloudflare Workers with no dedicated server required; supports automated deployment via GitHub Actions.
-- **⚡ Real-Time Inbox & Unread Badges**: Instant email delivery over Durable Objects WebSockets, with per-mailbox and total unread counts.
-- **📱 Responsive UI & Web App Push**: Adapts seamlessly to desktop and mobile browsers, with PWA support and new-email push notifications in browsers and the iOS Home Screen Web App.
-- **📧 Flexible Email Sending**: Integrated with Cloudflare Email and Resend, supporting multiple domains, aliases, and batch sending.
-- **📦 Attachments via R2**: Send and receive email attachments backed by Cloudflare R2 object storage.
-- **🤖 AI Verification Code Extraction**: Powered by Cloudflare Workers AI to automatically detect verification codes and surface them in notifications.
-- **🔔 Multi-Channel Forwarding**: Automatically forward incoming mail to Telegram bots or external email providers.
-- **🔑 Passwordless Passkey Login**: Native WebAuthn / Passkey support powered by Cloudflare Workers WebCrypto (ES256 & RS256) for Touch ID, Face ID, Windows Hello, and hardware security keys.
-- **🧠 Built-in AI MCP Server**: Standard Streamable HTTP MCP endpoint (`/api/mcp`) with per-user Bearer tokens and 1-click client JSON config for Cursor, Claude, and Antigravity to list/read emails, extract verification codes, and send mail.
-- **🛡️ Admin Console & RBAC**: Manage users, mailboxes, invite keys, and all emails with role-based access control and resource quotas.
-- **📡 Open API**: Create users in batches and query emails with flexible filters via REST API.
-- **📈 Data Visualization**: Built-in ECharts dashboard for system metrics and user/email growth trends.
-- **🎨 Personalization & Security**: Customize site title, Login Page UI (split/centered layout, dove-flight/aurora/minimal animation, glass/solid card, custom tagline), background & opacity, auto-compressed circular user avatars, and Light / Dark / Auto (system) themes, protected by Cloudflare Turnstile CAPTCHA.
+### 1. Modern Mail, Mobile WebApp & Performance
+- **Multi-Domain & Multi-Mailbox**: Bind multiple domains, create aliases on the fly, and send via Cloudflare Email or Resend.
+- **Real-Time Delivery & Push**: Instant inbox updates and per-mailbox unread badges via Durable Objects WebSockets, plus PWA & iOS Home Screen Web Push notifications.
+- **Native-Grade Mobile & PWA WebApp**: Full iOS safe-area support, **iOS Liquid Glass floating capsule tabbar**, silent **pull-to-refresh** across all lists (replacing mobile toolbar refresh buttons), and touch-first ergonomics.
+- **Gmail-Style Circular Avatars & 3D Flip Multi-Select**: Edge-cached brand icons (preferring transparent/circular sources) paired with client-side pixel shape analysis for proportional circular framing, 12-palette initial fallback, and tap-to-flip multi-select.
+- **Show Original & `.eml` Export**: Inspect raw RFC 5322 headers/source with parsed **SPF / DKIM / DMARC** authentication badges, and download complete `.eml` files with R2 / S3 / KV attachments.
+- **High-Speed Zero-DOM List Engine**: Single-pass early-exit brief scanner with lean D1 column projections and `O(N+M)` attachment grouping dramatically reduces Worker CPU usage and speeds up inbox loads.
+- **Custom Accent Colors & Dark Mode**: Light / Dark / System themes with email body dark-mode compatibility, plus **8 curated accent color presets and a custom color picker** with zero-flash boot hydration.
+- **Recycle Bin & Attachments**: Soft-deleted emails move to Trash (restore, permanent delete, and 7-day auto-cleanup); attachments are stored on R2 / S3 with automatic KV fallback.
 
-## Tech Stack
+### 2. Built-in AI Capabilities
+- **On-Demand Summary & Translation**: Summarize long emails and translate subject & body into multiple languages on demand without burning quota on every incoming message.
+- **Zero-AI Foreign Language Detection**: Lightweight client-side heuristic detector automatically prompts a one-click translate banner when an email differs from your UI language.
+- **Verification Code Extraction**: Automatically extracts verification codes on receipt and highlights them in lists, push alerts, and MCP responses.
+- **Workers AI + 3rd-Party API Fallback**: Prefers Cloudflare Workers AI with optional automatic fallback or override to any OpenAI-compatible API (OpenAI, DeepSeek, OpenRouter, etc.) plus a built-in connection test.
 
-| Category | Technology |
-| --- | --- |
-| Platform | [Cloudflare Workers](https://developers.cloudflare.com/workers/) & Durable Objects |
-| Backend Framework | [Hono](https://hono.dev/) |
-| ORM | [Drizzle ORM](https://orm.drizzle.team/) |
-| Frontend | [Vue 3](https://vuejs.org/) & [Element Plus](https://element-plus.org/) |
-| Email Delivery | [Cloudflare Email](https://developers.cloudflare.com/email-service/) / [Resend](https://resend.com/) |
-| Storage & Cache | [Cloudflare D1](https://developers.cloudflare.com/d1/) · [Cloudflare KV](https://developers.cloudflare.com/kv/) · [Cloudflare R2](https://developers.cloudflare.com/r2/) |
-| AI | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) |
+### 3. Native MCP Server (24 Built-in Tools)
+- **Standard Streamable HTTP (`/api/mcp`)**: Covers email search/reading (including admin global search), sending/replying/deleting, account/user/settings queries, and email analytics.
+- **Two-Layer Access Control**: Personal tokens support `read_only` / `read_write` scopes combined with user RBAC permissions — tools are dynamically filtered on `tools/list` and strictly enforced on `tools/call`.
+- **Opt-In Audit Logs**: Disabled by default for zero DB overhead; when enabled, logs tool calls with tool/status filters and automatically purges records older than **7 days** via daily cron.
 
-## Project Structure
+### 4. Security, Forwarding & Admin Console
+- **Unified Security & Modern Auth**: Consolidated Security panel for password, WebAuthn **Passkey** passwordless login, and **TOTP 2FA**, plus OAuth (GitHub / Google / Linux.do) and Cloudflare Turnstile protection.
+- **Multi-Channel Forwarding**: Forward incoming emails to Telegram bots, external email addresses, or signed Webhooks with retry support.
+- **Admin & Open API**: RBAC roles & quotas, global mail search, invite codes, ECharts analytics dashboard, customizable Login UI, and REST Open API.
 
-```text
-Dovailo
-├── mail-worker                    # Cloudflare Worker backend
-│   ├── src
-│   │   ├── api                    # API endpoints
-│   │   ├── const                  # Constants
-│   │   ├── dao                    # Data access layer
-│   │   ├── email                  # Inbound email processing
-│   │   ├── entity                 # Database entities
-│   │   ├── error                  # Custom exceptions
-│   │   ├── hono                   # Web framework, middleware & error handling
-│   │   ├── i18n                   # Internationalization
-│   │   ├── init                   # Database & cache initialization
-│   │   ├── model                  # Response models
-│   │   ├── push                   # Web Push / iOS notifications
-│   │   ├── security               # Authentication & authorization
-│   │   ├── service                # Business logic layer
-│   │   ├── template               # Message & email templates
-│   │   ├── utils                  # Utility functions
-│   │   ├── websocket              # Durable Objects WebSocket hub
-│   │   └── index.js               # Worker entry point
-│   ├── package.json               # Backend dependencies
-│   └── wrangler.toml              # Cloudflare Worker configuration
-│
-├── mail-vue                       # Vue 3 frontend
-│   ├── public                     # Static assets, PWA icons & push service worker
-│   ├── src
-│   │   ├── axios                  # Axios HTTP client
-│   │   ├── components             # Reusable UI components
-│   │   ├── echarts                # ECharts integration
-│   │   ├── i18n                   # Internationalization
-│   │   ├── init                   # App bootstrap
-│   │   ├── layout                 # Main layout components
-│   │   ├── perm                   # Permission directives & helpers
-│   │   ├── push                   # Browser / Web App push subscription
-│   │   ├── request                # API request modules
-│   │   ├── router                 # Vue Router configuration
-│   │   ├── store                  # Pinia stores
-│   │   ├── utils                  # Utilities
-│   │   ├── views                  # Page views
-│   │   ├── websocket              # WebSocket client
-│   │   ├── App.vue                # Root component
-│   │   ├── main.js                # Entry point
-│   │   └── style.css              # Global styles
-│   ├── package.json               # Frontend dependencies
-│   └── .env.release               # Release environment config
-```
+---
 
 ## Quick Start
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Dovailo/Dovailo)
+### Option 1: One-Click Deploy to Cloudflare Workers (Recommended)
 
-Cloudflare will automatically fork the repository and **auto-provision & bind D1 and KV** for you without manual ID setup. After deployment, set `domain`, `admin`, and `jwt_secret` in your Worker environment variables and open `https://<your-domain>/api/init/<jwt_secret>` to initialize the database.
+1. Click **Deploy to Cloudflare** above — Cloudflare automatically forks the repo and provisions/binds **D1** and **KV**.
+2. In Worker **Settings → Variables and Secrets**, configure:
 
-> You can also fork this repository and configure the basic Cloudflare Secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DOMAIN`, `ADMIN`, `JWT_SECRET`) in GitHub Actions — [`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml) will automatically provision and bind KV, D1, and R2 (falling back gracefully to KV if R2 is not enabled) and run database initialization without manual binding.
->
-> Upgrading from `cloud-mail`? See the **[Migration Guide (doc/MIGRATION.md)](doc/MIGRATION.md)** for zero-data-loss database and Wrangler migration steps.
+| Variable | Required | Description | Example |
+| --- | :---: | --- | --- |
+| `domain` | Yes | Email domains as a JSON array | `["example.com","mail.example.org"]` |
+| `admin` | Yes | Super admin email address | `admin@example.com` |
+| `jwt_secret` | Yes | Secret key for signing JWTs | `your-random-secret-key` |
+| `ai_model` | No | Default Workers AI model | `@cf/meta/llama-3.1-8b-instruct-fast` |
+| `analysis_cache` | No | Cache analytics queries in KV | `false` |
 
-## AI MCP Integration
+3. Enable **Email Routing** for your domain in Cloudflare and set a Catch-All route to your Worker.
+4. Visit `https://<your-domain>/api/init/<jwt_secret>` and confirm `success`.
 
-Sign in and go to **Settings → AI MCP Server** to generate a personal Bearer token, then paste the configuration into Cursor, Claude Desktop, Antigravity, or any Streamable HTTP MCP client:
+### Option 2: GitHub Actions
+
+1. Fork this repository and add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DOMAIN`, `ADMIN`, and `JWT_SECRET` in **Settings → Secrets and variables → Actions**.
+2. Manually run [`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml) to auto-provision KV/D1/R2 (gracefully falling back to KV when R2 is disabled), deploy, and initialize the database.
+
+> Upgrading from `cloud-mail`? Follow the **[Migration Guide (doc/MIGRATION.md)](doc/MIGRATION.md)**.
+
+---
+
+## AI & MCP Integration
+
+### AI Provider Setup
+
+In **System Settings → AI Capabilities**:
+- Works out of the box with Cloudflare Workers AI (`env.ai`).
+- Optionally configure an OpenAI-compatible **Base URL**, **API Key**, and **Model** in `Auto Fallback` or `3rd-Party API Only` mode, and verify with **Test Connection**.
+
+### MCP Client Setup
+
+Go to **Settings → AI MCP Server** to generate a personal token (`Read-Only` or `Read & Write`), then add it to Cursor, Claude Desktop, Antigravity, or any Streamable HTTP MCP client:
 
 ```json
 {
@@ -143,12 +133,73 @@ Sign in and go to **Settings → AI MCP Server** to generate a personal Bearer t
 }
 ```
 
-Available MCP tools: `list_mailboxes`, `create_mailbox`, `list_emails`, `get_email`, `get_latest_verification_code`, `mark_email_read`, `delete_email`, `send_email`.
+| Category | Tools | Access |
+| --- | --- | --- |
+| **Mail Query & Read** | `list_mailboxes` `list_emails` `get_email` `get_latest_verification_code` | Self (`read_only` OK) |
+| **Admin Global Search** | `admin_search_emails` `admin_get_email` | `all-email:query` (`read_only` OK) |
+| **Send, Reply & Delete** | `send_email` `reply_email` `mark_email_read` `star_email` `delete_email` `restore_email` `permanent_delete_email` `admin_delete_email` | `read_write` + RBAC perm |
+| **Account & Admin Queries** | `create_mailbox` `delete_mailbox` `get_my_profile` `admin_list_users` `admin_get_user_mailboxes` `admin_list_roles` `admin_list_reg_keys` `admin_get_settings` | Scoped by token & RBAC |
+| **Analytics** | `get_mailbox_stats` `admin_get_analytics` | Self / `analysis:query` (`read_only` OK) |
 
-## License
+---
 
-This project is licensed under the [MIT](LICENSE) License.
+## Tech Stack & Local Development
 
-## Community & Feedback
+| Layer | Stack |
+| --- | --- |
+| Runtime & Realtime | Cloudflare Workers · Durable Objects · Cron Triggers |
+| Backend & Storage | Hono · Drizzle ORM · Cloudflare D1 · KV · R2 / S3 |
+| Frontend | Vue 3 · Element Plus · Pinia · Vue Router · ECharts · PWA |
+| Mail & AI | Cloudflare Email · Resend · Workers AI / OpenAI-Compatible API |
 
-Feel free to open an issue or pull request on [GitHub](https://github.com/Dovailo/Dovailo/issues).
+### Local Development
+
+```bash
+# 1. Frontend dev server (mail-vue)
+pnpm --dir mail-vue install
+pnpm --dir mail-vue dev
+
+# 2. Worker local dev (mail-worker)
+pnpm --dir mail-worker install
+pnpm --dir mail-worker dev
+
+# 3. Build frontend static assets into mail-worker/dist
+pnpm --dir mail-vue build
+```
+
+<details>
+<summary>Project Structure</summary>
+
+```text
+Dovailo
+├── wrangler.toml              # Root Cloudflare Worker deployment config
+├── doc/                       # Migration guide & screenshots
+├── mail-worker/               # Cloudflare Worker backend (Hono + Drizzle)
+│   └── src/
+│       ├── api/               # REST & MCP endpoints
+│       ├── dao/               # Analytics queries
+│       ├── email/             # Inbound email parsing & forwarding
+│       ├── entity/            # D1 database schemas
+│       ├── init/              # DB initialization & migrations
+│       ├── push/              # Web Push / iOS notifications
+│       ├── security/          # JWT & RBAC middleware
+│       ├── service/           # Core services (Mail, AI, MCP, Avatar Proxy, Passkey, TOTP)
+│       └── websocket/         # Durable Objects real-time hub
+└── mail-vue/                  # Vue 3 + Vite frontend
+    ├── public/                # PWA icons & push service worker
+    └── src/
+        ├── components/        # Pull-to-refresh, circular sender avatars, editor, ShadowHTML
+        ├── layout/            # Navigation, Liquid Glass mobile dock, composer & shell
+        ├── views/             # Inbox, detail (raw/EML), trash, settings & admin pages
+        ├── request/           # API client modules
+        ├── store/             # Pinia stores
+        └── utils/             # Accent colors, avatar shape analysis, lang detect, WebAuthn
+```
+
+</details>
+
+---
+
+## License & Feedback
+
+Licensed under the [MIT](LICENSE) License. Issues and pull requests are welcome on [GitHub Issues](https://github.com/Dovailo/Dovailo/issues).

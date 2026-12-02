@@ -74,10 +74,9 @@ function changeDark(nextIsDark, origin) {
   const root = document.documentElement
   const applyTheme = () => {
     root.classList.toggle('dark', nextIsDark)
-    const isMobile = !window.matchMedia("(pointer: fine) and (hover: hover)").matches
     document.getElementById('theme-color-meta')?.setAttribute(
       'content',
-      nextIsDark ? (isMobile ? '#141414' : '#000000') : (isMobile ? '#0F172A' : '#F1F1F1')
+      nextIsDark ? '#141414' : '#FFFFFF'
     )
     uiStore.dark = nextIsDark
   }
@@ -190,7 +189,7 @@ function changeDark(nextIsDark, origin) {
       background: #0f0f10;
 
       i:first-child {
-        background: #3b82f6;
+        background: var(--el-color-primary);
       }
     }
   }
@@ -221,7 +220,7 @@ function changeDark(nextIsDark, origin) {
         background: #0f0f10;
 
         i:first-child {
-          background: #3b82f6;
+          background: var(--el-color-primary);
         }
       }
     }

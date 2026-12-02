@@ -45,3 +45,59 @@ export function emailSend(form,progress) {
         noMsg: true
     })
 }
+
+export function emailAiSummarize(emailId, lang) {
+    return http.post('/email/ai/summarize', {emailId, lang}, {timeout: 60 * 1000})
+}
+
+export function emailAiTranslate(emailId, targetLang) {
+    return http.post('/email/ai/translate', {emailId, targetLang}, {timeout: 60 * 1000})
+}
+
+export function emailRaw(emailId) {
+    return http.get('/email/raw', {params: {emailId}})
+}
+
+export async function emailDownload(emailId, fallbackName = 'email.eml') {
+    const base = (import.meta.env.VITE_BASE_URL || '/api').replace(/\/$/, '')
+    const resp = await fetch(`${base}/email/download?emailId=${encodeURIComponent(emailId)}`, {
+        method: 'GET',
+        headers: {
+            Authorization: `${localStorage.getItem('token') || ''}`
+        }
+    })
+    const contentType = resp.headers.get('content-type') || ''
+    if (!resp.ok || contentType.includes('application/json')) {
+        let msg = `Download failed (${resp.status})`
+        try {
+            const json = await resp.json()
+            if (json?.message) msg = json.message
+        } catch {}
+        throw new Error(msg)
+    }
+
+    let filename = fallbackName
+    const disp = resp.headers.get('content-disposition') || ''
+    const utf8Match = disp.match(/filename\*=UTF-8''([^;]+)/i)
+    if (utf8Match?.[1]) {
+        try {
+            filename = decodeURIComponent(utf8Match[1].trim())
+        } catch {}
+    } else {
+        const plainMatch = disp.match(/filename="([^"]+)"/i)
+        if (plainMatch?.[1]) {
+            filename = plainMatch[1].trim()
+        }
+    }
+
+    const blob = await resp.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return filename
+}

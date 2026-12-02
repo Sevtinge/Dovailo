@@ -23,3 +23,7 @@ export function deleteBackground() {
 export function setBlackList(params) {
     return http.put('/setting/setBlacklist', params)
 }
+
+export function testAiSetting(aiConfig) {
+    return http.post('/setting/testAi', {aiConfig}, {timeout: 50 * 1000})
+}

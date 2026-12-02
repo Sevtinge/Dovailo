@@ -1,7 +1,7 @@
 <template>
   <div class="header">
     <div class="header-btn">
-      <hanburger @click="changeAside"></hanburger>
+      <hanburger class="mobile-hide-hamburger" @click="changeAside"></hanburger>
       <span class="breadcrumb-item">{{ $t(route.meta.title) }}</span>
     </div>
     <div v-perm="'email:send'" class="writer-box">
@@ -42,7 +42,7 @@
       <el-dropdown
         ref="userDropdownRef"
         trigger="click"
-        :teleported="false"
+        placement="bottom-end"
         popper-class="detail-dropdown"
         @visible-change="userCardVisible = $event"
       >
@@ -62,30 +62,54 @@
             <div class="user-name">
               {{ userStore.user.name }}
             </div>
-            <div class="detail-email" @click="copyEmail(userStore.user.email)">
-              {{ userStore.user.email }}
+            <div class="detail-email" @click="copyEmail(userStore.user.email)" :title="$t('copy')">
+              <span class="detail-email-text">{{ userStore.user.email }}</span>
+              <Icon class="detail-email-copy" icon="fluent:copy-16-regular" width="13" height="13"/>
             </div>
             <div class="detail-user-type">
-              <el-tag>{{ userStore.user.role.name }}</el-tag>
+              <el-tag size="small" round>{{ userStore.user.role.name }}</el-tag>
             </div>
             <div class="action-info">
-              <div class="action-row">
-                <span class="action-label">{{ $t('sendCount') }}</span>
-                <div class="action-val">
-                  <span v-if="sendCount" class="action-num">{{ sendCount }}</span>
-                  <el-tag size="small">{{ sendType }}</el-tag>
+              <div class="action-tile">
+                <div class="tile-head">
+                  <span class="tile-icon">
+                    <Icon icon="fluent:send-20-regular" width="14" height="14"/>
+                  </span>
+                  <span class="action-label">{{ cleanQuotaLabel($t('sendCount')) }}</span>
+                </div>
+                <div class="tile-body">
+                  <template v-if="sendCount">
+                    <div class="tile-metric-row">
+                      <span class="action-num">{{ sendCount }}</span>
+                      <span class="tile-sub">{{ sendType }}</span>
+                    </div>
+                    <div class="tile-progress" v-if="sendQuotaPercent !== null">
+                      <div class="tile-progress-fill" :style="{ width: sendQuotaPercent + '%' }"></div>
+                    </div>
+                  </template>
+                  <span v-else class="tile-status" :class="`is-${sendStatusTone}`">{{ sendType }}</span>
                 </div>
               </div>
-              <div class="action-row">
-                <span class="action-label">{{ $t('accountCount') }}</span>
-                <div class="action-val">
-                  <el-tag size="small" v-if="settingStore.settings.manyEmail || settingStore.settings.addEmail">
+              <div class="action-tile">
+                <div class="tile-head">
+                  <span class="tile-icon">
+                    <Icon icon="fluent:mail-add-20-regular" width="14" height="14"/>
+                  </span>
+                  <span class="action-label">{{ cleanQuotaLabel($t('accountCount')) }}</span>
+                </div>
+                <div class="tile-body">
+                  <span v-if="settingStore.settings.manyEmail || settingStore.settings.addEmail" class="tile-status is-muted">
                     {{ $t('disabled') }}
-                  </el-tag>
-                  <span v-else-if="accountCount && hasPerm('account:add')"
-                        class="action-num">{{ $t('totalUserAccount', {msg: accountCount}) }}</span>
-                  <el-tag size="small" v-else-if="!accountCount && hasPerm('account:add')">{{ $t('unlimited') }}</el-tag>
-                  <el-tag size="small" v-else-if="!hasPerm('account:add')">{{ $t('unauthorized') }}</el-tag>
+                  </span>
+                  <span v-else-if="accountCount && hasPerm('account:add')" class="action-num">
+                    {{ $t('totalUserAccount', {msg: accountCount}) }}
+                  </span>
+                  <span v-else-if="!accountCount && hasPerm('account:add')" class="tile-status is-accent">
+                    {{ $t('unlimited') }}
+                  </span>
+                  <span v-else-if="!hasPerm('account:add')" class="tile-status is-muted">
+                    {{ $t('unauthorized') }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -131,6 +155,7 @@ const userDropdownRef = ref(null)
 const userCardVisible = ref(false)
 const outsidePointerEvents = ['mousedown', 'pointerup', 'mouseup', 'click', 'pointercancel']
 let blockOutsideClick = false
+let blockOutsideTimer = null
 const inboxSearchOptions = computed(() => [
   {label: t('subject'), type: 'subject'},
   {label: t('searchSummaryContent'), type: 'content'},
@@ -231,6 +256,28 @@ const sendCount = computed(() => {
   return userStore.user.sendCount + '/' + userStore.user.role.sendCount
 })
 
+const sendQuotaPercent = computed(() => {
+  if (!sendCount.value) return null
+  const limit = Number(userStore.user.role.sendCount || 0)
+  if (!limit) return null
+  return Math.min(100, Math.max(0, Math.round((Number(userStore.user.sendCount || 0) / limit) * 100)))
+})
+
+const sendStatusTone = computed(() => {
+  if (
+    settingStore.settings.send === 1 ||
+    !hasPerm('email:send') ||
+    userStore.user.role.sendType === 'ban'
+  ) {
+    return 'muted'
+  }
+  return 'accent'
+})
+
+function cleanQuotaLabel(label) {
+  return String(label || '').replace(/[:：\s]+$/g, '')
+}
+
 async function copyEmail(email) {
   try {
     await navigator.clipboard.writeText(email);
@@ -288,6 +335,14 @@ function handleUserCardPointerDown(event) {
   blockOutsideClick = userCardVisible.value && !isInsideUserCard(event.target)
   if (!blockOutsideClick) return
 
+  if (blockOutsideTimer) {
+    window.clearTimeout(blockOutsideTimer)
+  }
+  blockOutsideTimer = window.setTimeout(() => {
+    blockOutsideClick = false
+    blockOutsideTimer = null
+  }, 400)
+
   event.preventDefault()
   event.stopPropagation()
   userDropdownRef.value?.handleClose()
@@ -297,9 +352,13 @@ function handleUserCardPointerEvent(event) {
   if (!blockOutsideClick) return
   event.preventDefault()
   event.stopPropagation()
-  if (event.type === 'pointerup' || event.type === 'pointercancel') {
+  if (event.type === 'click' || event.type === 'pointerup' || event.type === 'pointercancel') {
     setTimeout(() => {
       blockOutsideClick = false
+      if (blockOutsideTimer) {
+        window.clearTimeout(blockOutsideTimer)
+        blockOutsideTimer = null
+      }
     })
   }
 }
@@ -323,14 +382,14 @@ onBeforeUnmount(() => {
 .detail-dropdown {
   color: var(--el-text-color-primary) !important;
 }
-</style>
-<style lang="scss" scoped>
 
-:deep(.el-popper.is-pure) {
+.detail-dropdown.el-popper.is-pure {
   border-radius: 16px;
   border: 1px solid var(--light-border-color);
   box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.16);
 }
+</style>
+<style lang="scss" scoped>
 
 .user-details {
   width: 264px;
@@ -359,74 +418,164 @@ onBeforeUnmount(() => {
 
   .action-info {
     width: calc(100% - 16px);
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--extra-light-fill);
-    border: 1px solid var(--light-border-color);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
 
-    .action-row {
+    .action-tile {
+      min-width: 0;
+      padding: 10px 10px 11px;
+      border-radius: 12px;
+      background: var(--extra-light-fill);
+      border: 1px solid var(--light-border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      text-align: left;
+    }
+
+    .tile-head {
+      width: 100%;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      min-height: 24px;
-    }
-
-    .action-label {
-      font-size: 13px;
-      color: var(--regular-text-color);
-      white-space: nowrap;
-    }
-
-    .action-val {
-      display: inline-flex;
-      align-items: center;
-      justify-content: flex-end;
       gap: 6px;
       min-width: 0;
     }
 
+    .tile-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: rgba(var(--accent-rgb), 0.12);
+      color: var(--accent-active-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .action-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--secondary-text-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile-body {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-left: 2px;
+    }
+
+    .tile-metric-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
     .action-num {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
       color: var(--el-text-color-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile-sub {
+      font-size: 11px;
+      color: var(--secondary-text-color);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tile-status {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      &.is-accent {
+        color: var(--accent-active-text);
+      }
+
+      &.is-muted {
+        color: var(--secondary-text-color);
+      }
+    }
+
+    .tile-progress {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.14);
+      overflow: hidden;
+    }
+
+    .tile-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--el-color-primary);
+      transition: width 240ms ease;
     }
   }
 
   .detail-email {
-    margin-top: 2px;
-    padding-left: 16px;
-    padding-right: 16px;
-    width: 100%;
+    margin-top: 3px;
+    padding: 0 16px;
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     font-size: 12.5px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    text-align: center;
     color: var(--regular-text-color);
     cursor: pointer;
 
+    .detail-email-text {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .detail-email-copy {
+      flex-shrink: 0;
+      opacity: 0.65;
+      transition: opacity 0.15s ease;
+    }
+
     &:hover {
       color: var(--el-color-primary);
+
+      .detail-email-copy {
+        opacity: 1;
+      }
     }
   }
 
   .logout {
-    margin-top: 14px;
+    margin-top: 12px;
     width: 100%;
     padding: 0 8px 8px;
 
     .el-button {
       border-radius: 10px;
-      height: 34px;
+      height: 36px;
       width: 100%;
       font-weight: 600;
       border: none;
-      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 55%, #6366f1 100%);
+      background: var(--dovailo-grad);
     }
   }
 
@@ -434,9 +583,9 @@ onBeforeUnmount(() => {
     margin-top: 16px;
     height: 52px;
     width: 52px;
-    background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.18));
+    background: rgba(var(--accent-rgb), 0.14);
     color: var(--el-color-primary);
-    border: 1.5px solid rgba(37, 99, 235, 0.22);
+    border: 1.5px solid rgba(var(--accent-rgb), 0.28);
     font-size: 20px;
     font-weight: 700;
     display: flex;
@@ -471,8 +620,18 @@ onBeforeUnmount(() => {
     align-items: center;
   }
 
+  .mobile-hide-hamburger {
+    display: none !important;
+  }
+
   .header-btn {
     flex: 1;
+    padding-left: 14px;
+  }
+
+  .breadcrumb-item {
+    font-size: 17px;
+    font-weight: 700;
   }
 
   .toolbar {
@@ -493,17 +652,18 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
 
     .writer {
-      width: 32px;
-      height: 32px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
       padding: 0;
       border: none;
       background: transparent;
       box-shadow: none;
       --el-button-bg-color: transparent;
       --el-button-border-color: transparent;
-      --el-button-hover-bg-color: transparent;
+      --el-button-hover-bg-color: var(--base-fill);
       --el-button-hover-border-color: transparent;
-      --el-button-active-bg-color: transparent;
+      --el-button-active-bg-color: var(--base-fill);
       --el-button-active-border-color: transparent;
       --el-button-outline-color: transparent;
     }
@@ -567,7 +727,7 @@ onBeforeUnmount(() => {
 
     .avatar-text {
       box-sizing: border-box;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(99, 102, 241, 0.18));
+      background: rgba(var(--accent-rgb), 0.14);
       color: var(--el-color-primary);
       font-weight: 700;
       font-size: 13.5px;
@@ -577,7 +737,7 @@ onBeforeUnmount(() => {
       justify-content: center;
       align-items: center;
       border-radius: 50%;
-      border: 1.5px solid rgba(37, 99, 235, 0.22);
+      border: 1.5px solid rgba(var(--accent-rgb), 0.28);
       overflow: hidden;
 
       .avatar-img {

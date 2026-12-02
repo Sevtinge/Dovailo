@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#F1F1F1" id="theme-color-meta">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#FFFFFF" id="theme-color-meta">
   <meta name="description" content="Dovailo 是一个基于 Cloudflare 的一站式 Serverless 响应式邮箱服务，如信鸽般轻盈迅捷地送达每一封邮件。Dovailo is a serverless responsive email service powered by Cloudflare, delivering every message with the grace and speed of a carrier dove.">
   <title>Dovailo</title>
   <meta name="application-name" content="Dovailo">
   <meta name="apple-mobile-web-app-title" content="Dovailo">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
   <link rel="icon" href="/public/mail.png" type="image/png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -29,10 +31,23 @@
       }
       const root = document.documentElement
       root.setAttribute('class', isDark ? 'dark' : '');
+      const accentMap = {
+        blue: isDark ? '#3B82F6' : '#2563EB',
+        indigo: isDark ? '#6366F1' : '#4F46E5',
+        purple: isDark ? '#9333EA' : '#7C3AED',
+        rose: isDark ? '#F43F5E' : '#E11D48',
+        orange: isDark ? '#F97316' : '#EA580C',
+        amber: isDark ? '#F59E0B' : '#D97706',
+        emerald: isDark ? '#10B981' : '#059669',
+        teal: isDark ? '#14B8A6' : '#0D9488'
+      };
+      const accentHex = accentMap[uiStore.accentColor] || (/^#[0-9a-fA-F]{6}$/.test(uiStore.accentColor || '') ? uiStore.accentColor : null);
+      if (accentHex) {
+        root.style.setProperty('--el-color-primary', accentHex);
+      }
     }
     const metaTag = document.getElementById('theme-color-meta');
-    const isMobile = !window.matchMedia("(pointer: fine) and (hover: hover)").matches;
-    metaTag.setAttribute('content', isDark ? (isMobile ? '#141414' : '#0A0A0A') : (isMobile ? '#0F172A' : '#F4F7FB'));
+    metaTag.setAttribute('content', isDark ? '#141414' : '#FFFFFF');
   </script>
 </head>
 <style>
@@ -91,7 +106,7 @@
     width: 100%;
     height: 100%;
     border-radius: inherit;
-    background: #3B82F6;
+    background: var(--el-color-primary, #3B82F6);
     transform: scaleX(0);
     transform-origin: left center;
     animation: loading-progress-grow 2.4s linear forwards;

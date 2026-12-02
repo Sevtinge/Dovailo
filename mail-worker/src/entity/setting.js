@@ -68,6 +68,7 @@ export const setting = sqliteTable('setting', {
 	webhookStatus: integer('webhook_status').default(1).notNull(),
 	webhookRetry: integer('webhook_retry').default(0).notNull(),
 	webhookSecret: text('webhook_secret').default('').notNull(),
-	loginUi: text('login_ui').default('{}').notNull()
+	loginUi: text('login_ui').default('{}').notNull(),
+	aiConfig: text('ai_config').default('{}').notNull()
 });
 export default setting

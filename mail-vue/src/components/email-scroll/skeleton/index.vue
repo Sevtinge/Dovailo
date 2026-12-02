@@ -3,6 +3,13 @@
     <div :class="'email-row ' + type ">
       <el-checkbox disabled :class=" props.type === 'all-email' ? 'all-email-checkbox' : 'checkbox'"
       ></el-checkbox>
+      <div class="mobile-avatar-skeleton">
+        <el-skeleton animated>
+          <template #template>
+            <el-skeleton-item variant="circle" style="width: 40px; height: 40px;" />
+          </template>
+        </el-skeleton>
+      </div>
       <div class="pc-star" v-if="showStar">
         <Icon style="color: var(--el-border-color)" icon="solar:star-line-duotone" width="18" height="18"/>
       </div>
@@ -113,6 +120,19 @@ import {Icon} from "@iconify/vue";
 .pc-star {
   display: flex;
   width: 40px;
+}
+
+.mobile-avatar-skeleton {
+  display: none;
+  @media (max-width: 767px) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 12px 0 14px;
+    flex-shrink: 0;
+  }
 }
 
 :deep(.el-skeleton__item) {

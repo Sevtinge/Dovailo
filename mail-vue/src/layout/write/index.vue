@@ -804,6 +804,8 @@ function close() {
   left: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
+  z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -822,9 +824,10 @@ function close() {
     @media (max-width: 1024px) {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       border-radius: 0;
       border: 0;
-      padding-top: 10px;
+      padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
     }
 
     @media (min-width: 1025px) {
@@ -935,14 +938,36 @@ function close() {
       .button-item {
         display: grid;
         grid-template-columns: auto auto 1fr auto;
+        align-items: center;
+        padding-top: 4px;
 
         .att-add {
           cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 36px;
+          height: 36px;
+          border-radius: 8px;
+
+          &:active {
+            background: var(--base-fill);
+          }
         }
 
         .att-clear {
           cursor: pointer;
-          margin-left: 10px;
+          margin-left: 6px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 36px;
+          height: 36px;
+          border-radius: 8px;
+
+          &:active {
+            background: var(--base-fill);
+          }
         }
 
         .att-list {
