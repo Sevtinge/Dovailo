@@ -4,6 +4,10 @@
       <Icon class="icon" icon="ion:add-outline" width="23" height="23" @click="openAddRole"/>
       <Icon class="icon mobile-hide-refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
     </div>
+    <ThemeViewSlot
+        name="role-mobile-controls"
+        :on-open-add-role="openAddRole"
+    />
     <PullRefresh class="ptr-wrap" :on-refresh="pullRefresh">
     <el-scrollbar class="perm-scrollbar">
       <div class="loading" :class="tableLoading ? 'loading-show' : 'loading-hide'"
@@ -47,6 +51,13 @@
           </template>
         </el-table-column>
       </el-table>
+      <ThemeViewSlot
+          name="role-mobile-list"
+          :roles="roles"
+          :on-open-role-set="openRoleSet"
+          :on-set-def="setDef"
+          :on-del-role="delRole"
+      />
     </el-scrollbar>
     </PullRefresh>
     <el-dialog top="5vh" class="dialog" v-model="roleFormShow" @closed="resetForm">
@@ -150,6 +161,7 @@ import {defineOptions, nextTick, onActivated, onBeforeUnmount, onMounted, reacti
 import {roleAdd, roleDelete, rolePermTree, roleRoleList, roleSet, roleSetDef} from "@/request/role.js";
 import loading from '@/components/loading/index.vue';
 import PullRefresh from '@/components/pull-refresh/index.vue';
+import ThemeViewSlot from '@/theme/ThemeViewSlot.vue';
 import {useRoleStore} from "@/store/role.js";
 import {useUserStore} from "@/store/user.js";
 import {useSettingStore} from "@/store/setting.js";

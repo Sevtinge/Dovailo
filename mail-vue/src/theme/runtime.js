@@ -17,6 +17,8 @@ const ALLOWED_VIEW_SLOTS = new Set([
     'mobile-tabbar',
     'user-mobile-controls',
     'user-mobile-list',
+    'role-mobile-controls',
+    'role-mobile-list',
     'login',
     'email',
     'content',

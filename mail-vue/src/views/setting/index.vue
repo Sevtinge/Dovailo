@@ -1813,7 +1813,6 @@ function submitPwd() {
 
 .accent-block {
   padding-top: 14px;
-  border-top: 1px solid var(--light-border-color);
 }
 
 .accent-header {
