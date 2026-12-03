@@ -176,12 +176,15 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+</style>
+
+<style lang="scss">
 @media (max-width: 767px) {
-  :global(html:not([data-theme-mobile-drawer="true"])) .aside,
-  :global(html:not([data-theme-mobile-drawer="true"])) .aside-show,
-  :global(html:not([data-theme-mobile-drawer="true"])) .el-aside-hide,
-  :global(html:not([data-theme-mobile-drawer="true"])) .overlay-show,
-  :global(html:not([data-theme-mobile-drawer="true"])) .overlay-hide {
+  html:not([data-theme-mobile-drawer="true"]) .layout > .aside,
+  html:not([data-theme-mobile-drawer="true"]) .layout > .aside-show,
+  html:not([data-theme-mobile-drawer="true"]) .layout > .el-aside-hide,
+  html:not([data-theme-mobile-drawer="true"]) .layout > .overlay-show,
+  html:not([data-theme-mobile-drawer="true"]) .layout > .overlay-hide {
     display: none !important;
   }
 }

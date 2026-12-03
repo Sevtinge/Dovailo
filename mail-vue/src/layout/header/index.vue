@@ -622,10 +622,6 @@ onBeforeUnmount(() => {
     align-items: center;
   }
 
-  :global(html:not([data-theme-mobile-drawer="true"])) .mobile-hide-hamburger {
-    display: none !important;
-  }
-
   .header-btn {
     flex: 1;
     padding-left: 14px;
@@ -762,5 +758,13 @@ onBeforeUnmount(() => {
 
 .el-tooltip__trigger:first-child:focus-visible {
   outline: unset;
+}
+</style>
+
+<style lang="scss">
+@media (max-width: 767px) {
+  html:not([data-theme-mobile-drawer="true"]) .header .mobile-hide-hamburger {
+    display: none !important;
+  }
 }
 </style>
