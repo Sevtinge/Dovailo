@@ -1701,7 +1701,16 @@ function renderHighlight(value) {
   }
 
   .virtual :deep(> div) {
-    padding-bottom: calc(88px + var(--safe-bottom));
+    margin-bottom: calc(88px + var(--safe-bottom));
+  }
+
+  .virtual :deep(> div::after) {
+    content: '';
+    display: block;
+    width: 100%;
+    height: calc(88px + var(--safe-bottom));
+    flex-shrink: 0;
+    pointer-events: none;
   }
 
   .email-row {

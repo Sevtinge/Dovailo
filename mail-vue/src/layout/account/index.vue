@@ -92,6 +92,7 @@
         <div class="empty" v-if="noLoading && accounts.length === 0">
           <el-empty :description="$t('noMessagesFound')"/>
         </div>
+        <div class="mobile-dock-spacer" v-if="accounts.length > 0" aria-hidden="true"></div>
       </div>
 
     </el-scrollbar>
@@ -649,8 +650,17 @@ path[fill="#ffdda1"] {
     width: 100%;
     height: 100%;
     overflow: auto;
-    @media (max-width: 767px) {
-      padding-bottom: calc(88px + var(--safe-bottom));
+
+    .mobile-dock-spacer {
+      display: none;
+
+      @media (max-width: 767px) {
+        display: block;
+        width: 100%;
+        height: calc(88px + var(--safe-bottom));
+        flex-shrink: 0;
+        pointer-events: none;
+      }
     }
 
     .empty {
